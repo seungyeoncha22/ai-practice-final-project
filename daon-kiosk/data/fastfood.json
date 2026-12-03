@@ -1,0 +1,1046 @@
+{
+  "id": "fastfood",
+  "type": "order",
+  "name": "다온 버거",
+  "emoji": "🍔",
+  "theme": "fastfood",
+  "idle_hint_sec": 30,
+  "reset_sec": 60,
+  "page_size": 8,
+  "place": {
+    "question": "식사 장소를 골라 주세요",
+    "choices": [
+      {
+        "id": "dine_in",
+        "label": "매장 식사",
+        "add": 0
+      },
+      {
+        "id": "takeout",
+        "label": "포장",
+        "add": 0
+      }
+    ]
+  },
+  "banner": {
+    "text": "🔥 신제품 갈릭 페퍼 스테이크버거",
+    "tab": "추천"
+  },
+  "start_tab": "추천",
+  "tabs": [
+    "추천",
+    "버거",
+    "런치세트",
+    "치킨",
+    "사이드",
+    "음료",
+    "디저트",
+    "아침",
+    "팩",
+    "어린이"
+  ],
+  "option_style": "steps",
+  "option_groups": {
+    "set_choice": {
+      "label": "세트 선택",
+      "question": "세트로 드릴까요?",
+      "choices": [
+        {
+          "id": "single",
+          "label": "단품",
+          "add": 0
+        },
+        {
+          "id": "set",
+          "label": "세트 (감자튀김 M + 음료 M)",
+          "add": 2500
+        },
+        {
+          "id": "large_set",
+          "label": "라지 세트 (감자튀김 L + 음료 L)",
+          "add": 3300
+        }
+      ]
+    },
+    "side_change": {
+      "label": "사이드",
+      "question": "사이드를 골라 주세요",
+      "when": {
+        "set_choice": [
+          "set",
+          "large_set"
+        ]
+      },
+      "choices": [
+        {
+          "id": "fries",
+          "label": "감자튀김 (기본)",
+          "add": 0,
+          "default": true
+        },
+        {
+          "id": "seasoned_fries",
+          "label": "양념 감자",
+          "add": 500
+        },
+        {
+          "id": "cheese_stick",
+          "label": "치즈스틱",
+          "add": 400
+        },
+        {
+          "id": "coleslaw",
+          "label": "코울슬로",
+          "add": 0
+        },
+        {
+          "id": "onion_ring",
+          "label": "어니언링",
+          "add": 600
+        },
+        {
+          "id": "truffle_fries",
+          "label": "트러플 감자튀김",
+          "add": 1200
+        }
+      ]
+    },
+    "drink_change": {
+      "label": "음료",
+      "question": "음료를 골라 주세요",
+      "when": {
+        "set_choice": [
+          "set",
+          "large_set"
+        ]
+      },
+      "choices": [
+        {
+          "id": "cola",
+          "label": "콜라 (기본)",
+          "add": 0,
+          "default": true
+        },
+        {
+          "id": "zero_cola",
+          "label": "제로콜라",
+          "add": 0
+        },
+        {
+          "id": "cider",
+          "label": "사이다",
+          "add": 0
+        },
+        {
+          "id": "zero_cider",
+          "label": "제로사이다",
+          "add": 0
+        },
+        {
+          "id": "fanta",
+          "label": "환타 오렌지",
+          "add": 0
+        },
+        {
+          "id": "americano",
+          "label": "아메리카노",
+          "add": 300
+        },
+        {
+          "id": "orange_juice",
+          "label": "오렌지주스",
+          "add": 700
+        },
+        {
+          "id": "shake",
+          "label": "쿠키 쉐이크",
+          "add": 1500
+        }
+      ]
+    },
+    "burger_opt": {
+      "label": "추가·빼기",
+      "question": "재료를 추가하거나 뺄까요?",
+      "multi": true,
+      "choices": [
+        {
+          "id": "patty",
+          "label": "패티 추가",
+          "add": 1800
+        },
+        {
+          "id": "cheese",
+          "label": "치즈 추가",
+          "add": 500
+        },
+        {
+          "id": "bacon",
+          "label": "베이컨 추가",
+          "add": 900
+        },
+        {
+          "id": "no_onion",
+          "label": "양파 빼기",
+          "add": 0
+        },
+        {
+          "id": "no_pickle",
+          "label": "피클 빼기",
+          "add": 0
+        },
+        {
+          "id": "no_sauce",
+          "label": "소스 빼기",
+          "add": 0
+        }
+      ]
+    },
+    "drink_size": {
+      "label": "크기",
+      "question": "크기를 골라 주세요",
+      "choices": [
+        {
+          "id": "m",
+          "label": "M",
+          "add": 0,
+          "default": true
+        },
+        {
+          "id": "l",
+          "label": "L",
+          "add": 500
+        }
+      ]
+    },
+    "breakfast_set": {
+      "label": "세트 선택",
+      "question": "세트로 드릴까요?",
+      "choices": [
+        {
+          "id": "single",
+          "label": "단품",
+          "add": 0
+        },
+        {
+          "id": "set",
+          "label": "세트 (해시브라운 + 커피)",
+          "add": 1500
+        }
+      ]
+    },
+    "kids_drink": {
+      "label": "음료",
+      "question": "어린이 세트 음료를 골라 주세요",
+      "choices": [
+        {
+          "id": "milk",
+          "label": "우유 (기본)",
+          "add": 0,
+          "default": true
+        },
+        {
+          "id": "orange_juice",
+          "label": "오렌지주스",
+          "add": 0
+        },
+        {
+          "id": "cola",
+          "label": "콜라",
+          "add": 0
+        }
+      ]
+    }
+  },
+  "items": [
+    {
+      "id": "garlic_pepper_steak",
+      "name": "갈릭 페퍼 스테이크버거",
+      "tab": "추천",
+      "price": 7900,
+      "emoji": "🍔",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "hot_chicken_crunch",
+      "name": "핫 치킨 크런치버거",
+      "tab": "추천",
+      "price": 6400,
+      "emoji": "🌶️",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "truffle_fries",
+      "name": "트러플 감자튀김",
+      "tab": "추천",
+      "price": 3200,
+      "emoji": "🍟"
+    },
+    {
+      "id": "cookie_shake",
+      "name": "쿠키 쉐이크",
+      "tab": [
+        "추천",
+        "디저트"
+      ],
+      "price": 3500,
+      "emoji": "🥤"
+    },
+    {
+      "id": "bulgogi",
+      "name": "불고기버거",
+      "tab": "버거",
+      "price": 4500,
+      "emoji": "🍔",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "cheese",
+      "name": "치즈버거",
+      "tab": "버거",
+      "price": 4300,
+      "emoji": "🧀",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "double_bulgogi",
+      "name": "더블 불고기버거",
+      "tab": "버거",
+      "price": 6300,
+      "emoji": "🍔",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "egg_bulgogi",
+      "name": "에그 불고기버거",
+      "tab": "버거",
+      "price": 5300,
+      "emoji": "🍳",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "hanwoo_bulgogi",
+      "name": "한우 불고기버거",
+      "tab": "버거",
+      "price": 8900,
+      "emoji": "🐂",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "teriyaki_chicken",
+      "name": "데리야키 치킨버거",
+      "tab": "버거",
+      "price": 5500,
+      "emoji": "🍗",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "crispy_chicken",
+      "name": "크리스피 치킨버거",
+      "tab": "버거",
+      "price": 5800,
+      "emoji": "🍗",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "spicy_chicken",
+      "name": "매운 치킨버거",
+      "tab": "버거",
+      "price": 5900,
+      "emoji": "🌶️",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "shrimp",
+      "name": "새우버거",
+      "tab": "버거",
+      "price": 5200,
+      "emoji": "🦐",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "fish",
+      "name": "피쉬버거",
+      "tab": "버거",
+      "price": 5000,
+      "emoji": "🐟",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "bacon_tomato_deluxe",
+      "name": "베이컨 토마토 디럭스",
+      "tab": "버거",
+      "price": 6900,
+      "emoji": "🥓",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "double_cheese",
+      "name": "더블 치즈버거",
+      "tab": "버거",
+      "price": 6200,
+      "emoji": "🧀",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "mushroom_swiss",
+      "name": "머쉬룸 스위스버거",
+      "tab": "버거",
+      "price": 6800,
+      "emoji": "🍄",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "classic_beef",
+      "name": "클래식 소고기버거",
+      "tab": "버거",
+      "price": 6500,
+      "emoji": "🥩",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "big_steak",
+      "name": "빅 스테이크버거",
+      "tab": "버거",
+      "price": 7500,
+      "emoji": "🥩",
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_opt"
+      ]
+    },
+    {
+      "id": "kids_mini",
+      "name": "어린이 미니버거",
+      "tab": "버거",
+      "price": 3300,
+      "emoji": "🍔"
+    },
+    {
+      "id": "lunch_bulgogi",
+      "name": "불고기버거 런치세트",
+      "tab": "런치세트",
+      "price": 5900,
+      "emoji": "🍔",
+      "flow": [
+        "side_change",
+        "drink_change"
+      ],
+      "fixed": {
+        "set_choice": "set"
+      },
+      "hours": {
+        "from": "11:00",
+        "to": "14:00",
+        "label": "11~14시 판매"
+      }
+    },
+    {
+      "id": "lunch_cheese",
+      "name": "치즈버거 런치세트",
+      "tab": "런치세트",
+      "price": 5700,
+      "emoji": "🧀",
+      "flow": [
+        "side_change",
+        "drink_change"
+      ],
+      "fixed": {
+        "set_choice": "set"
+      },
+      "hours": {
+        "from": "11:00",
+        "to": "14:00",
+        "label": "11~14시 판매"
+      }
+    },
+    {
+      "id": "lunch_shrimp",
+      "name": "새우버거 런치세트",
+      "tab": "런치세트",
+      "price": 6400,
+      "emoji": "🦐",
+      "flow": [
+        "side_change",
+        "drink_change"
+      ],
+      "fixed": {
+        "set_choice": "set"
+      },
+      "hours": {
+        "from": "11:00",
+        "to": "14:00",
+        "label": "11~14시 판매"
+      }
+    },
+    {
+      "id": "lunch_crispy",
+      "name": "크리스피 치킨 런치세트",
+      "tab": "런치세트",
+      "price": 6900,
+      "emoji": "🍗",
+      "flow": [
+        "side_change",
+        "drink_change"
+      ],
+      "fixed": {
+        "set_choice": "set"
+      },
+      "hours": {
+        "from": "11:00",
+        "to": "14:00",
+        "label": "11~14시 판매"
+      }
+    },
+    {
+      "id": "fried_2",
+      "name": "후라이드 치킨 2조각",
+      "tab": "치킨",
+      "price": 5500,
+      "emoji": "🍗"
+    },
+    {
+      "id": "fried_4",
+      "name": "후라이드 치킨 4조각",
+      "tab": "치킨",
+      "price": 9900,
+      "emoji": "🍗"
+    },
+    {
+      "id": "seasoned_2",
+      "name": "양념 치킨 2조각",
+      "tab": "치킨",
+      "price": 5900,
+      "emoji": "🍗"
+    },
+    {
+      "id": "boneless",
+      "name": "순살 치킨",
+      "tab": "치킨",
+      "price": 6500,
+      "emoji": "🍗"
+    },
+    {
+      "id": "nugget4",
+      "name": "치킨 너겟 4조각",
+      "tab": "치킨",
+      "price": 2800,
+      "emoji": "🍗"
+    },
+    {
+      "id": "nugget8",
+      "name": "치킨 너겟 8조각",
+      "tab": "치킨",
+      "price": 5000,
+      "emoji": "🍗"
+    },
+    {
+      "id": "tender3",
+      "name": "치킨 텐더 3조각",
+      "tab": "치킨",
+      "price": 4300,
+      "emoji": "🍗"
+    },
+    {
+      "id": "hotwing4",
+      "name": "핫윙 4조각",
+      "tab": "치킨",
+      "price": 4500,
+      "emoji": "🔥"
+    },
+    {
+      "id": "fries_s",
+      "name": "감자튀김 S",
+      "tab": "사이드",
+      "price": 1800,
+      "emoji": "🍟"
+    },
+    {
+      "id": "fries_m",
+      "name": "감자튀김 M",
+      "tab": "사이드",
+      "price": 2300,
+      "emoji": "🍟"
+    },
+    {
+      "id": "fries_l",
+      "name": "감자튀김 L",
+      "tab": "사이드",
+      "price": 2800,
+      "emoji": "🍟"
+    },
+    {
+      "id": "seasoned_fries",
+      "name": "양념 감자",
+      "tab": "사이드",
+      "price": 2500,
+      "emoji": "🍟"
+    },
+    {
+      "id": "cheese_stick",
+      "name": "치즈스틱",
+      "tab": "사이드",
+      "price": 2000,
+      "emoji": "🧀"
+    },
+    {
+      "id": "squid_ring",
+      "name": "오징어링",
+      "tab": "사이드",
+      "price": 2800,
+      "emoji": "🦑",
+      "soldout": true
+    },
+    {
+      "id": "coleslaw",
+      "name": "코울슬로",
+      "tab": "사이드",
+      "price": 1800,
+      "emoji": "🥗"
+    },
+    {
+      "id": "corn_salad",
+      "name": "콘샐러드",
+      "tab": "사이드",
+      "price": 1900,
+      "emoji": "🌽"
+    },
+    {
+      "id": "hashbrown",
+      "name": "해시브라운",
+      "tab": "사이드",
+      "price": 1600,
+      "emoji": "🥔"
+    },
+    {
+      "id": "onion_ring",
+      "name": "어니언링",
+      "tab": "사이드",
+      "price": 2600,
+      "emoji": "🧅"
+    },
+    {
+      "id": "cola",
+      "name": "콜라",
+      "tab": "음료",
+      "price": 2000,
+      "emoji": "🥤",
+      "flow": [
+        "drink_size"
+      ]
+    },
+    {
+      "id": "zero_cola",
+      "name": "제로콜라",
+      "tab": "음료",
+      "price": 2000,
+      "emoji": "🥤",
+      "flow": [
+        "drink_size"
+      ]
+    },
+    {
+      "id": "cider",
+      "name": "사이다",
+      "tab": "음료",
+      "price": 2000,
+      "emoji": "🥤",
+      "flow": [
+        "drink_size"
+      ]
+    },
+    {
+      "id": "zero_cider",
+      "name": "제로사이다",
+      "tab": "음료",
+      "price": 2000,
+      "emoji": "🥤",
+      "flow": [
+        "drink_size"
+      ]
+    },
+    {
+      "id": "fanta",
+      "name": "환타 오렌지",
+      "tab": "음료",
+      "price": 2000,
+      "emoji": "🍊",
+      "flow": [
+        "drink_size"
+      ]
+    },
+    {
+      "id": "americano",
+      "name": "아메리카노",
+      "tab": "음료",
+      "price": 2200,
+      "emoji": "☕"
+    },
+    {
+      "id": "ice_americano",
+      "name": "아이스 아메리카노",
+      "tab": "음료",
+      "price": 2200,
+      "emoji": "🧊"
+    },
+    {
+      "id": "cafe_latte",
+      "name": "카페라떼",
+      "tab": "음료",
+      "price": 2800,
+      "emoji": "🥛"
+    },
+    {
+      "id": "orange_juice",
+      "name": "오렌지주스",
+      "tab": "음료",
+      "price": 2600,
+      "emoji": "🍊"
+    },
+    {
+      "id": "milk",
+      "name": "우유",
+      "tab": "음료",
+      "price": 1800,
+      "emoji": "🥛"
+    },
+    {
+      "id": "water",
+      "name": "생수",
+      "tab": "음료",
+      "price": 1200,
+      "emoji": "💧"
+    },
+    {
+      "id": "soft_cone",
+      "name": "소프트콘",
+      "tab": "디저트",
+      "price": 1000,
+      "emoji": "🍦"
+    },
+    {
+      "id": "choco_sundae",
+      "name": "초코 선데",
+      "tab": "디저트",
+      "price": 2800,
+      "emoji": "🍨"
+    },
+    {
+      "id": "strawberry_sundae",
+      "name": "딸기 선데",
+      "tab": "디저트",
+      "price": 2800,
+      "emoji": "🍓",
+      "soldout": true
+    },
+    {
+      "id": "strawberry_shake",
+      "name": "딸기 쉐이크",
+      "tab": "디저트",
+      "price": 3500,
+      "emoji": "🥤"
+    },
+    {
+      "id": "apple_pie",
+      "name": "애플파이",
+      "tab": "디저트",
+      "price": 1900,
+      "emoji": "🥧"
+    },
+    {
+      "id": "churros",
+      "name": "츄러스",
+      "tab": "디저트",
+      "price": 2200,
+      "emoji": "🥖"
+    },
+    {
+      "id": "egg_muffin",
+      "name": "에그 머핀",
+      "tab": "아침",
+      "price": 3300,
+      "emoji": "🥚",
+      "flow": [
+        "breakfast_set"
+      ],
+      "hours": {
+        "from": "04:00",
+        "to": "10:30",
+        "label": "아침 4~10시30분 판매"
+      }
+    },
+    {
+      "id": "bacon_egg_muffin",
+      "name": "베이컨 에그 머핀",
+      "tab": "아침",
+      "price": 3800,
+      "emoji": "🥓",
+      "flow": [
+        "breakfast_set"
+      ],
+      "hours": {
+        "from": "04:00",
+        "to": "10:30",
+        "label": "아침 4~10시30분 판매"
+      }
+    },
+    {
+      "id": "sausage_egg_muffin",
+      "name": "소시지 에그 머핀",
+      "tab": "아침",
+      "price": 3900,
+      "emoji": "🌭",
+      "flow": [
+        "breakfast_set"
+      ],
+      "hours": {
+        "from": "04:00",
+        "to": "10:30",
+        "label": "아침 4~10시30분 판매"
+      }
+    },
+    {
+      "id": "hotcake",
+      "name": "핫케이크",
+      "tab": "아침",
+      "price": 3500,
+      "emoji": "🥞",
+      "hours": {
+        "from": "04:00",
+        "to": "10:30",
+        "label": "아침 4~10시30분 판매"
+      }
+    },
+    {
+      "id": "pack_burger",
+      "name": "버거 2개 팩 (너겟·감자 2·음료 2)",
+      "tab": "팩",
+      "price": 16900,
+      "emoji": "📦"
+    },
+    {
+      "id": "pack_chicken",
+      "name": "치킨 8조각 팩 (감자 L·음료 2)",
+      "tab": "팩",
+      "price": 18500,
+      "emoji": "📦"
+    },
+    {
+      "id": "kids_set",
+      "name": "어린이 세트 (미니버거·감자 S·음료·장난감)",
+      "tab": "어린이",
+      "price": 5500,
+      "emoji": "🧸",
+      "flow": [
+        "kids_drink"
+      ]
+    }
+  ],
+  "popups": [
+    {
+      "id": "fries_upsize",
+      "trigger": "after_step",
+      "step": "drink_change",
+      "when": {
+        "set_choice": [
+          "set"
+        ]
+      },
+      "text": "지금 300원 추가하면 감자튀김 라지!",
+      "sub": "감자튀김 M → L",
+      "accept": {
+        "label": "변경하기",
+        "set_opt": {
+          "key": "upsize",
+          "value": "yes",
+          "label": "감자튀김 라지로 변경",
+          "add": 300
+        }
+      },
+      "decline": {
+        "label": "괜찮아요"
+      }
+    },
+    {
+      "id": "dessert_upsell",
+      "trigger": "after_add",
+      "once": true,
+      "when_tab_not": [
+        "디저트",
+        "음료",
+        "사이드"
+      ],
+      "text": "디저트는 어떠세요?",
+      "sub": "소프트콘 1,000원",
+      "accept": {
+        "label": "소프트콘 추가",
+        "add_item": "soft_cone"
+      },
+      "decline": {
+        "label": "괜찮아요"
+      }
+    }
+  ],
+  "point": true,
+  "pay_methods": [
+    {
+      "id": "card",
+      "label": "신용·체크카드",
+      "add": 0
+    },
+    {
+      "id": "easy",
+      "label": "간편결제",
+      "add": 0
+    },
+    {
+      "id": "gift",
+      "label": "기프티콘",
+      "add": 0
+    }
+  ],
+  "missions": [
+    {
+      "id": "ff_easy",
+      "level": "쉬움",
+      "goal": "불고기버거 단품 하나를 포장해 가세요",
+      "check": {
+        "place": "takeout",
+        "cart": [
+          {
+            "item": "bulgogi",
+            "qty": 1,
+            "opts": {
+              "set_choice": "single"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ff_normal",
+      "level": "보통",
+      "goal": "새우버거 세트를 음료는 제로콜라로 바꿔서 매장에서 드세요",
+      "check": {
+        "place": "dine_in",
+        "cart": [
+          {
+            "item": "shrimp",
+            "qty": 1,
+            "opts": {
+              "set_choice": "set",
+              "drink_change": "zero_cola"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ff_hard",
+      "level": "어려움",
+      "goal": "손주와 함께: 크리스피 치킨버거 라지 세트(음료는 사이다), 어린이 세트, 치킨 너겟 4조각을 포장해 가세요",
+      "check": {
+        "place": "takeout",
+        "cart": [
+          {
+            "item": "crispy_chicken",
+            "qty": 1,
+            "opts": {
+              "set_choice": "large_set",
+              "drink_change": "cider"
+            }
+          },
+          {
+            "item": "kids_set",
+            "qty": 1
+          },
+          {
+            "item": "nugget4",
+            "qty": 1
+          }
+        ]
+      }
+    }
+  ]
+}

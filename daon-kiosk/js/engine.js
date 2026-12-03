@@ -1,0 +1,976 @@
+// 다온 키오스크 엔진: 화면 그리기, 30초 힌트·60초 초기화 타이머, 사건 감지, 다음 단계 계산, 미션 판정.
+// 챗봇(서버)은 이 엔진이 만든 snapshot()을 읽기만 한다. 키오스크 조작은 사용자만 한다.
+
+export const won = (n) => `${n.toLocaleString('ko-KR')}원`;
+
+export function josa(word, withBatchim, without) {
+  const last = String(word).replace(/[^가-힣0-9a-zA-Z]+$/u, '').slice(-1);
+  const code = last.charCodeAt(0);
+  if (code >= 0xac00 && code <= 0xd7a3) return word + ((code - 0xac00) % 28 ? withBatchim : without);
+  if (/[0-9]/.test(last)) return word + ('013678'.includes(last) ? withBatchim : without);
+  return word + without;
+}
+
+function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false) el.append(kid.nodeType ? kid : String(kid));
+  return el;
+}
+
+const pad = (n) => String(n).padStart(2, '0');
+const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hhmm = (min) => `${pad(Math.floor(min / 60) % 24)}:${pad(min % 60)}`;
+function hash(s) { let x = 2166136261; for (const c of s) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); } return x >>> 0; }
+
+// ============================================================ 공통
+class BaseKiosk {
+  constructor(root, data, { mode, mission, hooks = {}, now = () => new Date() }) {
+    this.root = root; this.data = data; this.mode = mode; this.mission = mission;
+    this.hooks = hooks; this.now = now;
+    this.idle = 0; this.hinted = false; this.timer = null; this.finished = false;
+    this.screen = null; this.title = ''; this.popup = null; this.highlightId = null; this.toast = null;
+    this.pressHistory = [];
+    this.log = { start: Date.now(), presses: 0, wrongPresses: 0, resets: 0, dwell: {} };
+    this.screenSince = Date.now();
+  }
+
+  start() {
+    this.resetOrder();
+    this.go('attract');
+    this.timer = setInterval(() => this.tick(), 1000);
+  }
+  stop() { clearInterval(this.timer); this.timer = null; }
+
+  // ---------------- 타이머 (대기 화면·완료 화면에서는 멈춤, 실제 키오스크와 같음)
+  timerActive() { return !this.finished && !['attract', 'done', 'paying'].includes(this.screen); }
+  tick() {
+    if (!this.timerActive()) { this.idle = 0; this.renderCountdown(); return; }
+    this.idle += 1;
+    if (this.mode === 'help' && !this.hinted && this.idle >= this.data.idle_hint_sec) {
+      this.hinted = true;
+      this.emit('idle');
+    }
+    if (this.idle >= this.data.reset_sec) this.timeoutReset();
+    this.renderCountdown();
+  }
+  activity() { this.idle = 0; this.hinted = false; this.renderCountdown(); }
+  timeoutReset() {
+    this.log.resets += 1;
+    this.resetOrder();
+    this.go('attract');
+    this.emit('timeout_reset', { reset_after_sec: this.data.reset_sec });
+  }
+  renderCountdown() {
+    const el = this.root.querySelector('.k-count');
+    if (!el) return;
+    const left = this.data.reset_sec - this.idle;
+    el.textContent = this.timerActive() && left <= 30 ? `⏱ ${left}초 후 처음 화면으로 돌아갑니다` : '';
+  }
+
+  // ---------------- 화면 이동
+  markDwell() {
+    const sec = Math.round((Date.now() - this.screenSince) / 1000);
+    const key = this.currentTitle();
+    if (key && sec > 0) this.log.dwell[key] = Math.max(this.log.dwell[key] || 0, sec);
+    this.screenSince = Date.now();
+  }
+  currentTitle() { return this.popup ? `팝업: ${this.popup.text}` : this.title; }
+  go(screen) {
+    this.markDwell();
+    this.screen = screen; this.popup = null; this.highlightId = null;
+    this.render();
+    this.hooks.onScreen?.(screen);
+  }
+  showPopup(p, onClose) {
+    this.markDwell();
+    this.popup = { ...p, onClose }; this.highlightId = null;
+    this.render();
+    this.emit('popup', { popup: { text: p.text, sub: p.sub || '', buttons: [p.accept.label, p.decline.label] } });
+  }
+  closePopup(accepted) {
+    const p = this.popup;
+    this.markDwell();
+    this.popup = null;
+    p.onClose?.(accepted);
+    if (!this.popup) this.render();
+  }
+
+  // ---------------- 버튼
+  btn(id, label, { cls = '', sub, emoji, disabled = false, reason, selected = false, onClick, aria } = {}) {
+    const b = h('button', {
+      class: `kb ${cls}${disabled ? ' is-disabled' : ''}${selected ? ' is-selected' : ''}`,
+      'data-btn': id, 'data-label': aria || label, 'aria-disabled': disabled ? 'true' : null,
+      'data-reason': disabled ? (reason || 'disabled') : null,
+    },
+    emoji ? h('span', { class: 'kb-emoji' }, emoji) : null,
+    h('span', { class: 'kb-label' }, label),
+    sub ? h('span', { class: 'kb-sub' }, sub) : null);
+    b.addEventListener('click', (e) => { e.stopPropagation(); this.press(id, aria || label, onClick, disabled, reason); });
+    return b;
+  }
+
+  press(id, label, fn, disabled, reason) {
+    if (this.finished) return;
+    this.activity();
+    this.log.presses += 1;
+    this.hooks.onPress?.(id);
+    if (this.highlightId === id) this.highlightId = null;
+    const t = Date.now();
+    this.pressHistory = this.pressHistory.filter((p) => t - p.t < 30000);
+    const watch = disabled || id === 'home';
+    if (watch) {
+      this.pressHistory.push({ id, t });
+      const n = this.pressHistory.filter((p) => p.id === id).length;
+      if (n >= 2) {
+        this.log.wrongPresses += 1;
+        this.pressHistory = this.pressHistory.filter((p) => p.id !== id);
+        this.emit('wrong_press', { wrong_press: { id, label, reason: disabled ? reason || 'disabled' : id, count: n } });
+      }
+    }
+    if (!disabled && fn) fn();
+  }
+
+  homeButton() { return this.btn('home', '처음으로', { cls: 'kb-home', emoji: '🏠', onClick: () => { this.resetOrder(); this.go('attract'); } }); }
+  backButton(fn) { return this.btn('back', '이전', { cls: 'kb-back', emoji: '◀', onClick: fn }); }
+
+  highlight(id) {
+    this.highlightId = id;
+    this.root.querySelectorAll('.is-hl').forEach((e) => e.classList.remove('is-hl'));
+    const el = this.root.querySelector(`[data-btn="${CSS.escape(id)}"]`);
+    if (el) { el.classList.add('is-hl'); el.scrollIntoView?.({ block: 'nearest' }); return true; }
+    return false;
+  }
+
+  emit(event, extra = {}) { this.hooks.onEvent?.(event, extra); }
+
+  // ---------------- 그리기
+  render() {
+    const view = this.view(this.screen) || { body: h('div') };
+    this.title = view.title || '';
+    const theme = this.data.theme;
+    const head = h('div', { class: 'k-head' },
+      h('span', { class: 'k-store' }, `${this.data.emoji} ${this.data.name}`),
+      h('span', { class: 'k-count' }));
+    const frame = h('div', { class: `k-frame theme-${theme} screen-${this.screen}` },
+      head,
+      view.title ? h('div', { class: 'k-title' }, view.title) : null,
+      h('div', { class: 'k-body' }, view.body),
+      view.foot ? h('div', { class: 'k-foot' }, view.foot) : null);
+    if (view.overlay) frame.append(view.overlay);
+    if (this.popup) frame.append(this.popupView());
+    if (this.toast) frame.append(h('div', { class: 'k-toast' }, this.toast));
+    this.root.replaceChildren(frame);
+    if (this.highlightId) this.highlight(this.highlightId);
+    this.renderCountdown();
+  }
+  popupView() {
+    const p = this.popup;
+    return h('div', { class: 'k-modal' }, h('div', { class: 'k-popup' },
+      h('div', { class: 'k-popup-text' }, p.text),
+      p.sub ? h('div', { class: 'k-popup-sub' }, p.sub) : null,
+      h('div', { class: 'k-popup-btns' },
+        this.btn('popup_yes', p.accept.label, { cls: 'kb-primary', onClick: () => this.closePopup(true) }),
+        this.btn('popup_no', p.decline.label, { cls: 'kb-ghost', onClick: () => this.closePopup(false) }))));
+  }
+  flash(msg, ms = 1500, then) {
+    this.toast = msg; this.render();
+    setTimeout(() => { this.toast = null; then ? then() : this.render(); }, ms);
+  }
+
+  // ---------------- 공통 화면
+  view(screen) {
+    const fn = this[`v_${screen}`];
+    return fn ? fn.call(this) : null;
+  }
+  v_attract() {
+    const b = this.btn('attract', '주문하시려면 화면을 터치하세요', {
+      cls: 'kb-attract', emoji: this.data.emoji, sub: '화면 아무 곳이나 눌러 주세요',
+      onClick: () => this.go(this.firstScreen()),
+    });
+    return { title: '', body: h('div', { class: 'attract' }, b) };
+  }
+  v_pay_method() {
+    const go = (id) => ({ card: 'card', transit: 'card', easy: 'pay_easy', gift: 'pay_gift' }[id]);
+    return {
+      title: '결제 방법을 골라 주세요',
+      body: h('div', { class: 'grid-2' }, this.data.pay_methods.map((m) =>
+        this.btn(`pay_${m.id}`, m.label, { cls: 'kb-big', emoji: { card: '💳', transit: '🚇', easy: '📱', gift: '🎁' }[m.id],
+          onClick: () => { this.payMethod = m.id; this.go(go(m.id)); } }))),
+      foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go(this.beforePay()))),
+    };
+  }
+  v_pay_easy() {
+    return { title: '휴대폰 결제 앱의 QR 코드를 아래에 대 주세요',
+      body: h('div', { class: 'deadend' }, h('div', { class: 'qr' }, '▦▦▦'), h('p', {}, '간편결제 앱이 필요해요')),
+      foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go('pay_method'))) };
+  }
+  v_pay_gift() {
+    return { title: '기프티콘 바코드를 아래 스캐너에 대 주세요',
+      body: h('div', { class: 'deadend' }, h('div', { class: 'qr' }, '|||| ||| ||||'), h('p', {}, '연습용이에요. 실제 기프티콘 번호는 말하지 마세요.')),
+      foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go('pay_method'))) };
+  }
+  v_card() {
+    const insert = () => {
+      this.cardPicked = false;
+      this.screen = 'paying'; this.render();
+      setTimeout(() => this.go('receipt'), 1500);
+    };
+    const card = this.btn('card', this.cardPicked ? '카드를 잡았어요' : '카드 (눌러서 집기)', {
+      cls: `kb-card${this.cardPicked ? ' is-selected' : ''}`, emoji: '💳',
+      onClick: () => { this.cardPicked = true; this.render(); } });
+    const slot = this.btn('card_slot', '카드 꽂는 곳', {
+      cls: 'kb-slot', emoji: '⬇', sub: 'IC칩이 위로, 화살표 방향으로',
+      onClick: () => { if (this.cardPicked) insert(); else this.flash('먼저 카드를 눌러서 집어 주세요'); } });
+    // 끌어다 놓기도 지원
+    card.addEventListener('pointerdown', (e) => {
+      card.setPointerCapture(e.pointerId); card.classList.add('dragging');
+      const move = (ev) => { card.style.transform = `translate(${ev.clientX - e.clientX}px, ${ev.clientY - e.clientY}px)`; };
+      const up = (ev) => {
+        card.removeEventListener('pointermove', move); card.removeEventListener('pointerup', up);
+        card.classList.remove('dragging'); card.style.transform = '';
+        const r = slot.getBoundingClientRect();
+        if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+          this.activity(); insert();
+        }
+      };
+      card.addEventListener('pointermove', move); card.addEventListener('pointerup', up);
+    });
+    return { title: '카드를 화살표 방향으로 꽂아 주세요', body: h('div', { class: 'card-area' }, slot, card),
+      foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go('pay_method'))) };
+  }
+  v_paying() { return { title: '결제 중입니다', body: h('div', { class: 'deadend' }, h('div', { class: 'spin' }), h('p', {}, '카드를 빼지 마세요')) }; }
+  v_receipt() {
+    return { title: '영수증을 출력하시겠어요?',
+      body: h('div', { class: 'grid-2' },
+        this.btn('receipt_yes', '출력', { cls: 'kb-big', emoji: '🧾', onClick: () => this.finish() }),
+        this.btn('receipt_no', '출력 안 함', { cls: 'kb-big', emoji: '✖', onClick: () => this.finish() })) };
+  }
+  v_done() {
+    return { title: this.doneTitle(), body: h('div', { class: 'done' }, this.doneBody()) };
+  }
+
+  finish() {
+    const result = this.checkMission();
+    this.finished = true;
+    this.go('done');
+    this.markDwell();
+    const total = Math.round((Date.now() - this.log.start) / 1000);
+    const stuck = Object.entries(this.log.dwell).filter(([, s]) => s >= 10)
+      .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([screen, sec]) => ({ screen, sec }));
+    const log = {
+      kiosk: this.data.id, kiosk_name: this.data.name, mode: this.mode, mission: this.mission.goal,
+      result: result.ok ? '완료' : '주문 내용이 미션과 다름', mismatches: result.mismatches,
+      total_sec: total, timeout_resets: this.log.resets, wrong_presses: this.log.wrongPresses,
+      presses: this.log.presses, stuck_points: stuck, order: this.orderSummary(),
+    };
+    this.stop();
+    this.hooks.onFinish?.(log);
+  }
+
+  // ---------------- 챗봇에게 넘길 상태
+  visibleButtons() {
+    const root = this.root.getBoundingClientRect();
+    let els = [...this.root.querySelectorAll('[data-btn]')];
+    if (els.length > 50) els = els.filter((e) => !(e.dataset.btn.startsWith('seat_') && e.getAttribute('aria-disabled')));
+    return els.map((e) => {
+      const r = e.getBoundingClientRect();
+      const x = (r.left + r.width / 2 - root.left) / root.width;
+      const y = (r.top + r.height / 2 - root.top) / root.height;
+      const v = y < 0.34 ? '위쪽' : y < 0.67 ? '가운데' : '아래쪽';
+      const hz = x < 0.34 ? '왼쪽' : x < 0.67 ? '가운데' : '오른쪽';
+      const b = { id: e.dataset.btn, label: e.dataset.label, position: v === '가운데' && hz === '가운데' ? '화면 가운데' : `${v} ${hz}` };
+      if (e.getAttribute('aria-disabled')) b.state = e.dataset.reason === 'soldout' ? '품절' : e.dataset.reason === 'hours' ? '판매 시간 아님' : '누를 수 없음';
+      if (e.classList.contains('is-selected')) b.state = '선택됨';
+      return b;
+    });
+  }
+  snapshot() {
+    const buttons = this.visibleButtons();
+    const next = this.suggestNext();
+    let next_step = null;
+    if (next) {
+      const b = buttons.find((x) => x.id === next.id);
+      next_step = { id: next.id, label: b ? b.label : next.label || next.id, position: b ? b.position : null, why: next.why || '' };
+    }
+    return {
+      kiosk: this.data.id, kiosk_name: this.data.name, mode: this.mode,
+      screen: this.popup ? 'popup' : this.screen, screen_title: this.currentTitle(),
+      popup: this.popup ? { text: this.popup.text, sub: this.popup.sub || '' } : null,
+      visible_buttons: buttons, goal: this.mission.goal, next_step,
+      seconds_idle: this.idle, ...this.extraSnapshot(),
+    };
+  }
+}
+
+// ============================================================ 카페·패스트푸드 (주문형)
+export class OrderKiosk extends BaseKiosk {
+  constructor(root, data, opts) {
+    super(root, data, opts);
+    this.items = Object.fromEntries(data.items.map((it) => [it.id, it]));
+    this.groups = data.option_groups;
+    this.tabOf = (it) => (Array.isArray(it.tab) ? it.tab : [it.tab]);
+  }
+  resetOrder() {
+    this.place = null; this.cart = []; this.tab = this.data.start_tab; this.page = 0;
+    this.pending = null; this.shownPopups = new Set(); this.cardPicked = false; this.phone = '';
+  }
+  firstScreen() { return 'place'; }
+  beforePay() { return this.data.point ? 'point' : 'cart'; }
+
+  // ---------------- 메뉴 계산
+  itemsInTab(tab) { return this.data.items.filter((it) => this.tabOf(it).includes(tab)); }
+  pageOf(it, tab) { return Math.floor(this.itemsInTab(tab).indexOf(it) / this.data.page_size); }
+  available(it) {
+    if (it.soldout) return { ok: false, reason: 'soldout' };
+    if (it.hours) {
+      const d = this.now(); const m = d.getHours() * 60 + d.getMinutes();
+      const [fh, fm] = it.hours.from.split(':').map(Number); const [th, tm] = it.hours.to.split(':').map(Number);
+      if (m < fh * 60 + fm || m >= th * 60 + tm) return { ok: false, reason: 'hours' };
+    }
+    return { ok: true };
+  }
+  groupVisible(g, opts) {
+    const w = this.groups[g].when;
+    return !w || Object.entries(w).every(([k, vals]) => vals.includes(opts[k]));
+  }
+  defaultOpts(it) {
+    const o = { ...(it.fixed || {}) };
+    for (const g of [...(it.options || []), ...(it.flow || [])]) {
+      if (o[g] !== undefined) continue;
+      const grp = this.groups[g];
+      const d = grp.choices.find((c) => c.default);
+      o[g] = grp.multi ? [] : d ? d.id : null;
+    }
+    return o;
+  }
+  linePrice(it, opts, extras = []) {
+    let p = it.price;
+    for (const [g, v] of Object.entries(opts)) {
+      const grp = this.groups[g]; if (!grp) continue;
+      for (const id of Array.isArray(v) ? v : [v]) p += grp.choices.find((c) => c.id === id)?.add || 0;
+    }
+    return p + extras.reduce((s, e) => s + e.add, 0);
+  }
+  optLabels(it, opts, extras = []) {
+    const out = [];
+    for (const g of [...(it.options || []), ...(it.flow || [])]) {
+      const grp = this.groups[g]; const v = opts[g];
+      if (!this.groupVisible(g, opts) || v === null || v === undefined) continue;
+      for (const id of Array.isArray(v) ? v : [v]) {
+        const c = grp.choices.find((x) => x.id === id);
+        if (c && (!c.default || g === 'temp')) out.push(c.label.replace(/ \(.*\)$/, ''));
+      }
+    }
+    return [...out, ...extras.map((e) => e.label)];
+  }
+  cartTotal() { return this.cart.reduce((s, l) => s + l.unit * l.qty, 0); }
+
+  // ---------------- 화면
+  v_place() {
+    const p = this.data.place;
+    return { title: p.question,
+      body: h('div', { class: 'grid-2 place' }, p.choices.map((c) => this.btn(`place_${c.id}`, c.label, {
+        cls: 'kb-huge', emoji: c.id === 'dine_in' ? '🍽️' : '🛍️', onClick: () => { this.place = c.id; this.go('menu'); } }))),
+      foot: h('div', { class: 'foot-row' }, this.homeButton()) };
+  }
+
+  v_menu() {
+    const tabs = h('div', { class: 'tabs' }, this.data.tabs.map((t) => this.btn(`tab_${t}`, t, {
+      cls: 'kb-tab', selected: t === this.tab, onClick: () => { this.tab = t; this.page = 0; this.render(); } })));
+    const all = this.itemsInTab(this.tab);
+    const pages = Math.max(1, Math.ceil(all.length / this.data.page_size));
+    const slice = all.slice(this.page * this.data.page_size, (this.page + 1) * this.data.page_size);
+    const grid = h('div', { class: 'menu-grid' }, slice.map((it) => {
+      const av = this.available(it);
+      return this.btn(`item_${it.id}`, it.name, {
+        cls: 'kb-item', emoji: it.emoji,
+        sub: av.ok ? won(it.price) : av.reason === 'soldout' ? '품절' : it.hours.label,
+        disabled: !av.ok, reason: av.reason, onClick: () => this.openItem(it) });
+    }));
+    const pager = pages > 1 ? h('div', { class: 'pager' },
+      this.btn('page_prev', '◀ 이전', { cls: 'kb-page', disabled: this.page === 0, reason: 'first_page', onClick: () => { this.page -= 1; this.render(); } }),
+      h('span', { class: 'page-no' }, `${this.page + 1} / ${pages}`),
+      this.btn('page_next', '다음 ▶', { cls: 'kb-page', disabled: this.page >= pages - 1, reason: 'last_page', onClick: () => { this.page += 1; this.render(); } }))
+      : h('div', { class: 'pager' });
+    const banner = this.btn('banner', this.data.banner.text, { cls: 'kb-banner',
+      onClick: () => { this.tab = this.data.banner.tab; this.page = 0; this.render(); } });
+    const count = this.cart.reduce((s, l) => s + l.qty, 0);
+    return {
+      title: '메뉴를 골라 주세요',
+      body: h('div', { class: 'menu' }, banner, tabs, grid, pager),
+      foot: h('div', { class: 'foot-row' }, this.homeButton(),
+        h('div', { class: 'cart-sum' }, count ? `담은 메뉴 ${count}개 · ${won(this.cartTotal())}` : '담은 메뉴가 없어요'),
+        this.btn('go_cart', '주문하기', { cls: 'kb-primary', disabled: !count, reason: 'empty_cart', onClick: () => this.go('cart') })),
+      overlay: this.pending && this.data.option_style === 'sheet' ? this.sheetView() : null,
+    };
+  }
+
+  openItem(it) {
+    const groups = [...(it.options || []), ...(it.flow || [])];
+    if (!groups.length) { this.pending = { item: it, opts: this.defaultOpts(it), extras: [] }; this.addPending(); return; }
+    this.pending = { item: it, opts: this.defaultOpts(it), extras: [], step: -1 };
+    if (this.data.option_style === 'sheet') this.render();
+    else this.nextStep();
+  }
+
+  // ---- 카페: 한 장짜리 옵션 창
+  sheetView() {
+    const { item: it, opts } = this.pending;
+    const rows = (it.options || []).filter((g) => this.groupVisible(g, opts)).map((g) => {
+      const grp = this.groups[g];
+      return h('div', { class: 'opt-row' }, h('div', { class: 'opt-label' }, grp.label),
+        h('div', { class: 'opt-choices' }, grp.choices.map((c) => this.btn(`opt_${g}_${c.id}`, c.label, {
+          cls: 'kb-opt', sub: c.add ? `+${won(c.add)}` : null, selected: opts[g] === c.id, aria: `${grp.label} ${c.label}`,
+          onClick: () => { opts[g] = c.id; this.render(); } }))));
+    });
+    return h('div', { class: 'k-modal' }, h('div', { class: 'k-sheet' },
+      h('div', { class: 'sheet-head' }, `${it.emoji} ${it.name}`),
+      h('div', { class: 'sheet-body' }, rows),
+      h('div', { class: 'sheet-foot' },
+        this.btn('opt_cancel', '취소', { cls: 'kb-ghost', onClick: () => { this.pending = null; this.render(); } }),
+        this.btn('opt_add', `담기 · ${won(this.linePrice(it, opts))}`, { cls: 'kb-primary', aria: '담기', onClick: () => this.addPending() }))));
+  }
+
+  // ---- 패스트푸드: 단계별 화면
+  stepsOf(p) { return (p.item.flow || []).filter((g) => !(p.item.fixed && g in p.item.fixed)); }
+  nextStep() {
+    const p = this.pending; const steps = this.stepsOf(p);
+    const cur = steps[p.step];
+    const afterCur = () => {
+      let i = p.step + 1;
+      while (i < steps.length && !this.groupVisible(steps[i], p.opts)) i += 1;
+      if (i >= steps.length) { this.addPending(); return; }
+      p.step = i; this.go('step');
+    };
+    if (cur) {
+      const pop = (this.data.popups || []).find((x) => x.trigger === 'after_step' && x.step === cur &&
+        (!x.when || Object.entries(x.when).every(([k, v]) => v.includes(p.opts[k]))));
+      if (pop) {
+        this.showPopup(pop, (yes) => {
+          if (yes && pop.accept.set_opt) { const s = pop.accept.set_opt; p.opts[s.key] = s.value; p.extras.push({ label: s.label, add: s.add }); }
+          afterCur();
+        });
+        return;
+      }
+    }
+    afterCur();
+  }
+  v_step() {
+    const p = this.pending; const g = this.stepsOf(p)[p.step]; const grp = this.groups[g];
+    const choose = (c) => {
+      if (grp.multi) { const a = p.opts[g]; const i = a.indexOf(c.id); if (i >= 0) a.splice(i, 1); else a.push(c.id); this.render(); }
+      else { p.opts[g] = c.id; this.nextStep(); }
+    };
+    const body = h('div', { class: 'step' },
+      h('div', { class: 'step-item' }, `${p.item.emoji} ${p.item.name}`),
+      h('div', { class: grp.choices.length > 4 ? 'grid-2 step-choices' : 'step-choices' }, grp.choices.map((c) => this.btn(`opt_${g}_${c.id}`, c.label, {
+        cls: 'kb-step', sub: c.add ? `+${won(c.add)}` : null, aria: c.label.replace(/ \(.*\)$/, ''),
+        selected: grp.multi ? p.opts[g].includes(c.id) : p.opts[g] === c.id, onClick: () => choose(c) }))));
+    const back = () => {
+      let i = p.step - 1; const steps = this.stepsOf(p);
+      while (i >= 0 && !this.groupVisible(steps[i], p.opts)) i -= 1;
+      if (i < 0) { this.pending = null; this.go('menu'); } else { p.step = i; this.render(); }
+    };
+    return { title: grp.question, body,
+      foot: h('div', { class: 'foot-row' },
+        this.btn('opt_cancel', '취소', { cls: 'kb-ghost', onClick: () => { this.pending = null; this.go('menu'); } }),
+        this.backButton(back),
+        grp.multi ? this.btn('step_next', '선택 완료', { cls: 'kb-primary', onClick: () => this.nextStep() }) : null) };
+  }
+
+  addPending() {
+    const { item: it, opts, extras } = this.pending;
+    this.pending = null;
+    const key = JSON.stringify([it.id, opts, extras]);
+    const same = this.cart.find((l) => l.key === key);
+    if (same) same.qty += 1;
+    else this.cart.push({ key, id: it.id, name: it.name, emoji: it.emoji, qty: 1, opts: { ...opts }, extras, unit: this.linePrice(it, opts, extras), labels: this.optLabels(it, opts, extras) });
+    if (this.mission?.check?.cart && !this.mission.check.cart.some((m) => m.item === it.id)) {
+      this.emit('wrong_press', { wrong_press: { id: `item_${it.id}`, label: it.name, reason: 'not_in_goal', count: 1 } });
+    }
+    const tab = this.tab;
+    const pop = (this.data.popups || []).find((x) => x.trigger === 'after_add' && !(x.once && this.shownPopups.has(x.id)) &&
+      !(x.when_tab_not || []).includes(tab) && x.accept.add_item !== it.id);
+    const backToMenu = () => this.render();
+    // 단계 화면(패스트푸드)에서 왔으면 메뉴 화면으로 먼저 돌아간 뒤 팝업·알림을 띄운다
+    if (this.screen !== 'menu') { this.markDwell(); this.screen = 'menu'; this.highlightId = null; this.hooks.onScreen?.('menu'); }
+    if (pop) {
+      this.shownPopups.add(pop.id);
+      this.showPopup(pop, (yes) => {
+        if (yes && pop.accept.add_item) {
+          const a = this.items[pop.accept.add_item];
+          this.cart.push({ key: JSON.stringify([a.id, {}, []]), id: a.id, name: a.name, emoji: a.emoji, qty: 1, opts: {}, extras: [], unit: a.price, labels: [] });
+        }
+        backToMenu();
+      });
+      return;
+    }
+    this.flash(`${it.name} 담았어요`, 900, backToMenu);
+  }
+
+  v_cart() {
+    const rows = this.cart.map((l, i) => h('div', { class: 'cart-row' },
+      h('div', { class: 'cart-name' }, `${l.emoji} ${l.name}`, l.labels.length ? h('div', { class: 'cart-opt' }, l.labels.join(' · ')) : null),
+      h('div', { class: 'cart-qty' },
+        this.btn(`qty_minus_${i}`, '−', { cls: 'kb-qty', aria: `${l.name} 수량 빼기`, disabled: l.qty <= 1, reason: 'min_qty', onClick: () => { l.qty -= 1; this.render(); } }),
+        h('span', { class: 'qty' }, `${l.qty}`),
+        this.btn(`qty_plus_${i}`, '+', { cls: 'kb-qty', aria: `${l.name} 수량 더하기`, onClick: () => { l.qty += 1; this.render(); } })),
+      h('div', { class: 'cart-price' }, won(l.unit * l.qty)),
+      this.btn(`del_${i}`, '삭제', { cls: 'kb-del', aria: `${l.name} 삭제`, onClick: () => { this.cart.splice(i, 1); this.render(); } })));
+    return { title: '주문 내역을 확인해 주세요',
+      body: h('div', { class: 'cart' }, rows.length ? rows : h('p', { class: 'empty' }, '담은 메뉴가 없어요'),
+        h('div', { class: 'cart-total' }, `합계 ${won(this.cartTotal())}`)),
+      foot: h('div', { class: 'foot-row' }, this.homeButton(),
+        this.btn('more', '메뉴 더 담기', { cls: 'kb-ghost', onClick: () => this.go('menu') }),
+        this.btn('pay', '결제하기', { cls: 'kb-primary', disabled: !this.cart.length, reason: 'empty_cart', onClick: () => this.go(this.data.point ? 'point' : 'pay_method') })) };
+  }
+
+  v_point() {
+    return { title: '포인트를 적립하시겠어요?',
+      body: h('div', { class: 'point' },
+        this.btn('point_skip', '건너뛰기', { cls: 'kb-skip', onClick: () => this.go('pay_method') }),
+        h('div', { class: 'grid-2' },
+          this.btn('point_phone', '전화번호로 적립', { cls: 'kb-big', emoji: '📞', onClick: () => { this.phone = ''; this.go('point_phone'); } }),
+          this.btn('point_barcode', '바코드로 적립', { cls: 'kb-big', emoji: '▥', onClick: () => this.go('point_barcode') }))),
+      foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go('cart'))) };
+  }
+  v_point_phone() {
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '지우기', '0', '적립'];
+    const disp = this.phone ? this.phone.replace(/\d(?=\d{4})/g, '*') : '010-____-____';
+    return { title: '전화번호를 눌러 주세요',
+      body: h('div', { class: 'keypad-wrap' }, h('div', { class: 'phone' }, disp),
+        h('p', { class: 'note' }, '연습용이에요. 실제 번호를 넣지 않아도 돼요.'),
+        h('div', { class: 'keypad' }, keys.map((k) => this.btn(k === '지우기' ? 'key_del' : k === '적립' ? 'key_ok' : `key_${k}`, k, {
+          cls: k === '적립' ? 'kb-primary kb-key' : 'kb-key', disabled: k === '적립' && this.phone.length < 10, reason: 'short_number',
+          onClick: () => {
+            if (k === '지우기') this.phone = this.phone.slice(0, -1);
+            else if (k === '적립') { this.flash('적립되었습니다', 1000, () => this.go('pay_method')); return; }
+            else if (this.phone.length < 11) this.phone += k;
+            this.render();
+          } })))),
+      foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go('point'))) };
+  }
+  v_point_barcode() {
+    return { title: '바코드를 아래 스캐너에 대 주세요',
+      body: h('div', { class: 'deadend' }, h('div', { class: 'qr' }, '|||| ||| ||||'), h('p', {}, '멤버십 앱이 필요해요')),
+      foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go('point'))) };
+  }
+
+  doneTitle() { return '주문이 완료되었습니다'; }
+  doneBody() {
+    this.orderNo = this.orderNo || 100 + (hash(String(Date.now())) % 900);
+    return [h('div', { class: 'order-no' }, `주문 번호 ${this.orderNo}번`), h('p', {}, '번호가 불리면 카운터에서 받아 가세요')];
+  }
+  orderSummary() {
+    return { place: this.place === 'takeout' ? '포장' : this.place === 'dine_in' ? '매장' : '미선택',
+      items: this.cart.map((l) => `${l.name}${l.labels.length ? ` (${l.labels.join(', ')})` : ''} × ${l.qty}`), total: this.cartTotal() };
+  }
+  extraSnapshot() {
+    const names = this.data.items.map((it) => {
+      const tab = this.tabOf(it)[0]; const av = this.available(it);
+      return `${it.name} — ${tab} 탭 ${this.pageOf(it, tab) + 1}쪽${av.ok ? '' : av.reason === 'soldout' ? ' (품절)' : ' (판매 시간 아님)'}`;
+    });
+    return {
+      place: this.place, cart: this.cart.map((l) => `${l.name}${l.labels.length ? ` (${l.labels.join(', ')})` : ''} × ${l.qty}`),
+      cart_total: this.cartTotal(), current_tab: this.screen === 'menu' ? `${this.tab} ${this.page + 1}쪽` : null,
+      pending_item: this.pending ? this.pending.item.name : null, all_menu_names: names,
+    };
+  }
+
+  // ---------------- 미션 판정
+  lineMatches(l, m) { return l.id === m.item && Object.entries(m.opts || {}).every(([k, v]) => l.opts[k] === v); }
+  missionState() {
+    const ms = this.mission.check.cart;
+    const need = ms.map((m) => ({ m, have: this.cart.filter((l) => this.lineMatches(l, m)).reduce((s, l) => s + l.qty, 0) }));
+    const extra = this.cart.filter((l) => !ms.some((m) => this.lineMatches(l, m)));
+    return { need, extra };
+  }
+  checkMission() {
+    const c = this.mission.check; const out = [];
+    if (c.place && this.place !== c.place) out.push(`${c.place === 'takeout' ? '포장' : '매장'}이어야 하는데 ${this.place === 'takeout' ? '포장' : '매장'}으로 골랐어요`);
+    const { need, extra } = this.missionState();
+    for (const { m, have } of need) {
+      const it = this.items[m.item];
+      if (have === m.qty) continue;
+      const near = this.cart.find((l) => l.id === m.item && !this.lineMatches(l, m));
+      if (near) {
+        const diff = Object.entries(m.opts || {}).filter(([k, v]) => near.opts[k] !== v).map(([k, v]) => {
+          const g = this.groups[k]; const lab = (id) => g.choices.find((x) => x.id === id)?.label.replace(/ \(.*\)$/, '') || id;
+          return `${g.label}이(가) ${lab(near.opts[k])}(으)로 됐어요 (${lab(v)}여야 해요)`;
+        });
+        out.push(`${it.name}: ${diff.join(', ')}`);
+      } else if (have === 0) out.push(`${josa(it.name, '이', '가')} 빠졌어요`);
+      else out.push(`${josa(it.name, '을', '를')} ${have}개 담았어요 (${m.qty}개여야 해요)`);
+    }
+    for (const l of extra) if (!need.some(({ m }) => m.item === l.id)) out.push(`미션에 없는 ${josa(l.name, '이', '가')} 들어갔어요`);
+    return { ok: out.length === 0, mismatches: out };
+  }
+
+  // ---------------- 다음에 누를 버튼 (코드가 정답 경로를 계산하고, 챗봇은 이걸 말로 풀어 줌)
+  suggestNext() {
+    const c = this.mission?.check; if (!c) return null;
+    if (this.popup) return { id: 'popup_no', why: '미션에 필요 없는 추가 권유' };
+    const s = this.screen;
+    if (s === 'attract') return { id: 'attract', why: '시작하기' };
+    if (s === 'place') return { id: `place_${c.place}`, why: '미션의 식사 장소' };
+    const { need, extra } = this.missionState();
+    const lack = need.find((x) => x.have < x.m.qty);
+    if (s === 'menu' && this.pending) return this.suggestOption(lack);
+    if (s === 'step') return this.suggestOption(lack);
+    if (s === 'menu') {
+      if (!lack || extra.length || need.some((x) => x.have > x.m.qty)) return { id: 'go_cart', why: '담기 끝, 주문 내역 확인' };
+      const it = this.items[lack.m.item]; const tabs = this.tabOf(it);
+      if (!tabs.includes(this.tab)) return { id: `tab_${tabs[0]}`, why: `${josa(it.name, '은', '는')} ${tabs[0]} 탭에 있음` };
+      const pg = this.pageOf(it, this.tab);
+      if (pg > this.page) return { id: 'page_next', why: `${josa(it.name, '은', '는')} ${pg + 1}쪽에 있음` };
+      if (pg < this.page) return { id: 'page_prev', why: `${josa(it.name, '은', '는')} ${pg + 1}쪽에 있음` };
+      return { id: `item_${it.id}`, why: '미션 메뉴' };
+    }
+    if (s === 'cart') {
+      for (let i = 0; i < this.cart.length; i += 1) {
+        const l = this.cart[i]; const m = c.cart.find((x) => this.lineMatches(l, x));
+        if (!m) return { id: `del_${i}`, why: '미션에 없거나 옵션이 다른 메뉴' };
+        const have = need.find((x) => x.m === m).have;
+        if (have > m.qty) return { id: `qty_minus_${i}`, why: '수량이 많음' };
+        if (have < m.qty) return { id: `qty_plus_${i}`, why: '수량이 모자람' };
+      }
+      if (lack) return { id: 'more', why: '아직 안 담은 메뉴가 있음' };
+      return { id: 'pay', why: '주문 내역이 미션과 같음' };
+    }
+    return {
+      point: { id: 'point_skip', why: '적립은 안 해도 됨' }, point_phone: { id: 'back', why: '적립은 안 해도 됨' },
+      point_barcode: { id: 'back', why: '적립은 안 해도 됨' }, pay_method: { id: 'pay_card', why: '카드 결제' },
+      pay_easy: { id: 'back', why: '카드 결제로' }, pay_gift: { id: 'back', why: '카드 결제로' },
+      card: this.cardPicked ? { id: 'card_slot', why: '카드 꽂기' } : { id: 'card', why: '카드 집기' },
+      receipt: { id: 'receipt_no', why: '둘 다 괜찮음' },
+    }[s] || null;
+  }
+  suggestOption(lack) {
+    const p = this.pending; if (!p) return null;
+    const m = lack && lack.m.item === p.item.id ? lack.m : this.mission.check.cart.find((x) => x.item === p.item.id);
+    if (!m) return { id: 'opt_cancel', why: '미션에 없는 메뉴' };
+    if (this.screen === 'step') {
+      const g = this.stepsOf(p)[p.step]; const grp = this.groups[g];
+      if (grp.multi) return { id: 'step_next', why: '추가·빼기는 필요 없음' };
+      const want = m.opts?.[g] ?? grp.choices.find((x) => x.default)?.id ?? grp.choices[0].id;
+      return { id: `opt_${g}_${want}`, why: '미션의 옵션' };
+    }
+    for (const g of (p.item.options || []).filter((x) => this.groupVisible(x, p.opts))) {
+      const want = m.opts?.[g] ?? this.groups[g].choices.find((x) => x.default)?.id;
+      if (want && p.opts[g] !== want) return { id: `opt_${g}_${want}`, why: '미션의 옵션' };
+    }
+    return { id: 'opt_add', why: '옵션이 맞음' };
+  }
+}
+
+// ============================================================ 기차표
+export class TrainKiosk extends BaseKiosk {
+  constructor(root, data, opts) {
+    super(root, data, opts);
+    this.st = Object.fromEntries(data.stations.map((s) => [s.name, s]));
+    this.types = Object.fromEntries(data.train_types.map((t) => [t.id, t]));
+  }
+  resetOrder() {
+    this.from = this.data.default_from; this.to = null; this.date = null; this.hour = null;
+    this.pax = { adult: 1, child: 0, senior: 0, disabled: 0 }; this.train = null; this.seats = []; this.seatMode = null;
+    this.monthOffset = 0; this.allPage = 0; this.cardPicked = false; this.resv = '';
+  }
+  firstScreen() { return 'task'; }
+  beforePay() { return 'confirm'; }
+  today() { const d = this.now(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  dayLabel(iso) {
+    const t = this.today(); const tm = new Date(t); tm.setDate(t.getDate() + 1);
+    if (iso === isoDate(t)) return '오늘'; if (iso === isoDate(tm)) return '내일'; return null;
+  }
+  paxTotal() { return Object.values(this.pax).reduce((a, b) => a + b, 0); }
+  foot(back, extra) { return h('div', { class: 'foot-row' }, this.homeButton(), back ? this.backButton(back) : null, extra || null); }
+
+  v_task() {
+    return { title: '원하시는 업무를 골라 주세요',
+      body: h('div', { class: 'task-list' }, this.data.tasks.map((t) => this.btn(`task_${t.id}`, t.label, {
+        cls: 'kb-huge', emoji: { buy: '🎫', find: '🔎', refund: '↩️' }[t.id],
+        onClick: () => this.go(t.id === 'buy' ? 'from' : 'find') }))),
+      foot: this.foot() };
+  }
+  v_find() {
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '지우기', '0', '확인'];
+    return { title: '예약 번호를 입력해 주세요',
+      body: h('div', { class: 'keypad-wrap' }, h('div', { class: 'phone' }, this.resv || '__________'),
+        h('div', { class: 'keypad' }, keys.map((k) => this.btn(k === '지우기' ? 'key_del' : k === '확인' ? 'key_ok' : `key_${k}`, k, {
+          cls: k === '확인' ? 'kb-primary kb-key' : 'kb-key', onClick: () => {
+            if (k === '지우기') this.resv = this.resv.slice(0, -1);
+            else if (k === '확인') { this.flash('예약 내역이 없습니다'); return; }
+            else if (this.resv.length < 10) this.resv += k;
+            this.render();
+          } })))),
+      foot: this.foot(() => this.go('task')) };
+  }
+  v_from() {
+    const main = this.data.stations.filter((s) => s.main);
+    return { title: '출발역을 확인해 주세요',
+      body: h('div', { class: 'station-wrap' },
+        h('div', { class: 'cur-sel' }, `출발역: ${this.from}`),
+        h('div', { class: 'station-grid' }, main.map((s) => this.btn(`from_${s.name}`, s.name, {
+          cls: 'kb-station', selected: s.name === this.from, onClick: () => { this.from = s.name; this.render(); } })))),
+      foot: this.foot(() => this.go('task'), this.btn('from_ok', '다음', { cls: 'kb-primary', onClick: () => this.go('to') })) };
+  }
+  v_to() {
+    const main = this.data.stations.filter((s) => s.main);
+    return { title: '도착역을 골라 주세요',
+      body: h('div', { class: 'station-wrap' },
+        h('div', { class: 'cur-sel' }, `${this.from} → ?`),
+        h('div', { class: 'station-grid' }, main.map((s) => this.btn(`to_${s.name}`, s.name, {
+          cls: 'kb-station', disabled: s.name === this.from, reason: 'same_station',
+          onClick: () => { this.to = s.name; this.go('date'); } })),
+        this.btn('to_all', '전체 역 보기 (가나다순)', { cls: 'kb-station kb-wide', emoji: '🔎', onClick: () => { this.allPage = 0; this.go('to_all'); } }))),
+      foot: this.foot(() => this.go('from')) };
+  }
+  v_to_all() {
+    const all = [...this.data.stations].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    const per = 12; const pages = Math.ceil(all.length / per);
+    return { title: '도착역을 골라 주세요 (전체)',
+      body: h('div', { class: 'station-wrap' },
+        h('div', { class: 'station-grid' }, all.slice(this.allPage * per, (this.allPage + 1) * per).map((s) => this.btn(`to_${s.name}`, s.name, {
+          cls: 'kb-station', disabled: s.name === this.from, reason: 'same_station', onClick: () => { this.to = s.name; this.go('date'); } }))),
+        h('div', { class: 'pager' },
+          this.btn('page_prev', '◀ 이전', { cls: 'kb-page', disabled: this.allPage === 0, reason: 'first_page', onClick: () => { this.allPage -= 1; this.render(); } }),
+          h('span', { class: 'page-no' }, `${this.allPage + 1} / ${pages}`),
+          this.btn('page_next', '다음 ▶', { cls: 'kb-page', disabled: this.allPage >= pages - 1, reason: 'last_page', onClick: () => { this.allPage += 1; this.render(); } }))),
+      foot: this.foot(() => this.go('to')) };
+  }
+  v_date() {
+    const t = this.today();
+    const first = new Date(t.getFullYear(), t.getMonth() + this.monthOffset, 1);
+    const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < first.getDay(); i += 1) cells.push(h('span', { class: 'cal-empty' }));
+    const limit = new Date(t); limit.setDate(t.getDate() + 30);
+    for (let d = 1; d <= days; d += 1) {
+      const dt = new Date(first.getFullYear(), first.getMonth(), d); const iso = isoDate(dt);
+      const tag = this.dayLabel(iso);
+      cells.push(this.btn(`date_${iso}`, `${d}`, { cls: `kb-day${tag ? ' is-near' : ''}`, sub: tag, aria: `${first.getMonth() + 1}월 ${d}일${tag ? ` (${tag})` : ''}`,
+        disabled: dt < t || dt > limit, reason: dt < t ? 'past' : 'too_far', onClick: () => { this.date = iso; this.go('time'); } }));
+    }
+    return { title: '출발 날짜를 골라 주세요',
+      body: h('div', { class: 'cal' },
+        h('div', { class: 'cal-head' },
+          this.btn('month_prev', '◀', { cls: 'kb-page', aria: '이전 달', disabled: this.monthOffset === 0, reason: 'first_page', onClick: () => { this.monthOffset -= 1; this.render(); } }),
+          h('span', {}, `${first.getFullYear()}년 ${first.getMonth() + 1}월`),
+          this.btn('month_next', '▶', { cls: 'kb-page', aria: '다음 달', disabled: this.monthOffset >= 1, reason: 'last_page', onClick: () => { this.monthOffset += 1; this.render(); } })),
+        h('div', { class: 'cal-week' }, ['일', '월', '화', '수', '목', '금', '토'].map((w) => h('span', {}, w))),
+        h('div', { class: 'cal-grid' }, cells)),
+      foot: this.foot(() => this.go('to')) };
+  }
+  v_time() {
+    const isToday = this.dayLabel(this.date) === '오늘'; const nowH = this.now().getHours();
+    const hours = []; for (let x = 5; x <= 22; x += 1) hours.push(x);
+    return { title: '출발 시간을 골라 주세요',
+      body: h('div', { class: 'time-wrap' }, h('div', { class: 'cur-sel' }, `${this.from} → ${this.to} · ${this.date} (${this.dayLabel(this.date) || ''})`),
+        h('div', { class: 'time-grid' }, hours.map((x) => this.btn(`hour_${pad(x)}`, `${pad(x)}시`, {
+          cls: 'kb-time', aria: `${pad(x)}시 (${x < 12 ? '오전' : '오후'} ${x <= 12 ? x : x - 12}시)`,
+          disabled: isToday && x < nowH, reason: 'past', onClick: () => { this.hour = x; this.go('pax'); } })))),
+      foot: this.foot(() => this.go('date')) };
+  }
+  v_pax() {
+    const rows = this.data.passenger_types.map((p) => h('div', { class: 'pax-row' },
+      h('div', { class: 'pax-label' }, p.label, h('span', { class: 'pax-note' }, p.note)),
+      this.btn(`pax_${p.id}_minus`, '−', { cls: 'kb-qty', aria: `${p.label} 빼기`, disabled: this.pax[p.id] <= 0, reason: 'min_qty', onClick: () => { this.pax[p.id] -= 1; this.render(); } }),
+      h('span', { class: 'qty' }, `${this.pax[p.id]}명`),
+      this.btn(`pax_${p.id}_plus`, '+', { cls: 'kb-qty', aria: `${p.label} 더하기`, disabled: this.paxTotal() >= 9, reason: 'max_qty', onClick: () => { this.pax[p.id] += 1; this.render(); } })));
+    return { title: '인원을 골라 주세요', body: h('div', { class: 'pax' }, rows),
+      foot: this.foot(() => this.go('time'), this.btn('pax_ok', '열차 조회', { cls: 'kb-primary', disabled: this.paxTotal() < 1, reason: 'no_pax', onClick: () => this.go('trains') })) };
+  }
+  trainList() {
+    const st = this.st[this.to]; const base = this.hour * 60;
+    const offs = [5, 20, 38, 52, 70, 95]; const order = ['KTX', '무궁화', 'KTX', '새마을', 'KTX', '무궁화'];
+    const isToday = this.dayLabel(this.date) === '오늘'; const n = this.now(); const nowMin = n.getHours() * 60 + n.getMinutes();
+    return offs.map((o, i) => {
+      let type = order[i]; if (type === 'KTX' && !st.ktx) type = '새마을';
+      const tt = this.types[type]; const dep = base + o; const dur = Math.max(10, Math.round(st.min * tt.speed));
+      const n = (hash(this.to + this.hour + i) % 80) + 1;
+      const no = type === 'KTX' ? pad(n).padStart(3, '0') : String((type === '새마을' ? 1000 : 1200) + n);
+      const soldout = hash(`${this.to}${this.date}${this.hour}${i}`) % 5 === 0;
+      return { no, type, label: tt.label, dep, arr: dep + dur, dur, price: Math.round((st.price * tt.price) / 100) * 100,
+        soldout, past: isToday && dep < nowMin };
+    });
+  }
+  v_trains() {
+    const list = this.trainList();
+    return { title: '열차를 골라 주세요',
+      body: h('div', { class: 'trains' },
+        h('div', { class: 'cur-sel' }, `${this.from} → ${this.to} · ${this.date} · ${this.paxTotal()}명`),
+        h('div', { class: 'train-head' }, h('span', {}, '열차'), h('span', {}, '출발'), h('span', {}, '도착'), h('span', {}, '소요'), h('span', {}, '어른 요금')),
+        list.map((t) => this.btn(`train_${t.no}`, `${t.label} ${t.no}  ${hhmm(t.dep)} → ${hhmm(t.arr)}  ${Math.floor(t.dur / 60)}시간 ${t.dur % 60}분  ${t.soldout ? '매진' : won(t.price)}`, {
+          cls: `kb-train type-${t.type}`, aria: `${t.label} ${t.no}번 ${hhmm(t.dep)} 출발 ${hhmm(t.arr)} 도착${t.soldout ? ' 매진' : ''}`,
+          disabled: t.soldout || t.past, reason: t.soldout ? 'soldout' : 'past', onClick: () => { this.train = t; this.seats = []; this.go('seat_mode'); } }))),
+      foot: this.foot(() => this.go('pax')) };
+  }
+  v_seat_mode() {
+    return { title: '좌석을 어떻게 고를까요?',
+      body: h('div', { class: 'grid-2' },
+        this.btn('seat_auto', '자동 배정', { cls: 'kb-huge', emoji: '🎲', sub: '빈자리를 알아서 골라 줘요', onClick: () => { this.seatMode = 'auto'; this.autoSeats(); this.go('confirm'); } }),
+        this.btn('seat_manual', '직접 선택', { cls: 'kb-huge', emoji: '💺', sub: '창가·통로, 방향을 골라요', onClick: () => { this.seatMode = 'manual'; this.seats = []; this.go('seat_map'); } })),
+      foot: this.foot(() => this.go('trains')) };
+  }
+  occupied(row, col) { return hash(`${this.train.no}${this.date}${row}${col}`) % 10 < 4; }
+  seatInfo(row, col) {
+    const back = this.data.seat_map.backward_rows.includes(row);
+    return { window: col === 'A' || col === 'D', dir: back ? '역방향' : '순방향' };
+  }
+  autoSeats() {
+    const need = this.paxTotal(); const out = [];
+    for (let r = 9; r <= this.data.seat_map.rows && out.length < need; r += 1) {
+      for (const c of ['C', 'B', 'D', 'A']) if (out.length < need && !this.occupied(r, c)) out.push(`${r}${c}`);
+    }
+    this.seats = out;
+  }
+  v_seat_map() {
+    const need = this.paxTotal(); const rows = [];
+    for (let r = 1; r <= this.data.seat_map.rows; r += 1) {
+      const cell = (c) => {
+        const id = `${r}${c}`; const occ = this.occupied(r, c); const inf = this.seatInfo(r, c); const sel = this.seats.includes(id);
+        return this.btn(`seat_${id}`, id, { cls: `kb-seat${inf.window ? ' win' : ''}`, selected: sel,
+          aria: `${id} ${inf.window ? '창가' : '통로'} ${inf.dir}${occ ? ' (예약됨)' : ''}`, disabled: occ, reason: 'taken',
+          onClick: () => {
+            if (sel) this.seats = this.seats.filter((x) => x !== id);
+            else if (this.seats.length < need) this.seats.push(id);
+            else { this.flash(`${need}자리까지만 고를 수 있어요`); return; }
+            this.render();
+          } });
+      };
+      rows.push(h('div', { class: 'seat-row' }, h('span', { class: 'row-no' }, `${r}`), cell('A'), cell('B'), h('span', { class: 'aisle' }), cell('C'), cell('D'),
+        h('span', { class: 'row-dir' }, this.seatInfo(r, 'A').dir === '순방향' ? '▲순' : '▼역')));
+    }
+    return { title: `좌석을 ${need}개 골라 주세요`,
+      body: h('div', { class: 'seatmap' }, h('div', { class: 'seat-legend' }, `${this.data.seat_map.car}호차 일반실 · 창가 A·D / 통로 B·C · 고른 자리: ${this.seats.join(', ') || '없음'}`),
+        h('div', { class: 'seat-scroll' }, rows)),
+      foot: this.foot(() => this.go('seat_mode'), this.btn('seat_ok', '선택 완료', { cls: 'kb-primary', disabled: this.seats.length !== need, reason: 'seat_count', onClick: () => this.go('confirm') })) };
+  }
+  fare() {
+    return this.data.passenger_types.filter((p) => this.pax[p.id]).map((p) => {
+      const unit = Math.round((this.train.price * (1 - p.discount)) / 100) * 100;
+      return { label: p.label, n: this.pax[p.id], unit, sum: unit * this.pax[p.id] };
+    });
+  }
+  v_confirm() {
+    const f = this.fare(); const total = f.reduce((s, x) => s + x.sum, 0);
+    return { title: '선택하신 내용을 확인해 주세요',
+      body: h('div', { class: 'confirm' },
+        h('div', {}, `${this.from} → ${this.to}`), h('div', {}, `${this.date} (${this.dayLabel(this.date) || ''}) ${hhmm(this.train.dep)} 출발`),
+        h('div', {}, `${this.train.label} ${this.train.no}번 · ${this.data.seat_map.car}호차 ${this.seats.join(', ')}`),
+        f.map((x) => h('div', { class: 'fare' }, `${x.label} ${x.n}명 × ${won(x.unit)}`)),
+        h('div', { class: 'cart-total' }, `합계 ${won(total)}`)),
+      foot: this.foot(() => this.go(this.seatMode === 'manual' ? 'seat_map' : 'seat_mode'), this.btn('confirm_pay', '결제하기', { cls: 'kb-primary', onClick: () => this.go('pay_method') })) };
+  }
+  doneTitle() { return '승차권이 발권되었습니다'; }
+  doneBody() {
+    return [h('div', { class: 'ticket' }, `🎫 ${this.from} → ${this.to}`, h('br'), `${this.date} ${hhmm(this.train.dep)} · ${this.train.label} ${this.train.no}`, h('br'), `${this.data.seat_map.car}호차 ${this.seats.join(', ')}`),
+      h('p', {}, '아래 출구에서 승차권을 받아 가세요')];
+  }
+  orderSummary() {
+    return { route: `${this.from} → ${this.to}`, date: this.date, train: this.train ? `${this.train.label} ${this.train.no} ${hhmm(this.train.dep)}` : null,
+      pax: { ...this.pax }, seats: [...this.seats] };
+  }
+  extraSnapshot() {
+    return { selection: { from: this.from, to: this.to, date: this.date ? `${this.date} (${this.dayLabel(this.date) || ''})` : null,
+      hour: this.hour, pax: { ...this.pax }, train: this.train ? `${this.train.label} ${this.train.no} ${hhmm(this.train.dep)}` : null, seats: [...this.seats] } };
+  }
+
+  targetDate() { const t = this.today(); if (this.mission.check.date === 'tomorrow') t.setDate(t.getDate() + 1); return isoDate(t); }
+  paxOk() { const want = this.mission.check.pax || {}; return Object.keys(this.pax).every((k) => this.pax[k] === (want[k] || 0)); }
+  seatOk(seats) {
+    const r = this.mission.check.seats; if (!r) return true;
+    if (seats.length < 2) return !r.window || seats.some((s) => /[AD]$/.test(s));
+    const rowsSame = new Set(seats.map((s) => parseInt(s, 10))).size === 1;
+    const side = new Set(seats.map((s) => ('AB'.includes(s.slice(-1)) ? 'L' : 'R'))).size === 1;
+    return (!r.adjacent || (rowsSame && side)) && (!r.window || seats.some((s) => /[AD]$/.test(s)));
+  }
+  checkMission() {
+    const c = this.mission.check; const out = [];
+    if (this.from !== '서울') out.push(`출발역이 ${this.from}(으)로 됐어요 (서울이어야 해요)`);
+    if (this.to !== c.to) out.push(`도착역이 ${this.to}(으)로 됐어요 (${c.to}여야 해요)`);
+    if (this.date !== this.targetDate()) out.push(`날짜가 ${this.date}(으)로 됐어요 (${c.date === 'tomorrow' ? '내일' : '오늘'}이어야 해요)`);
+    const h0 = Math.floor(this.train.dep / 60) % 24;
+    if (c.period && (c.period === 'am') !== (h0 < 12)) out.push(`${c.period === 'am' ? '오전' : '오후'} 열차여야 하는데 ${hhmm(this.train.dep)} 열차를 골랐어요`);
+    if (c.type && this.train.type !== c.type) out.push(`${c.type}여야 하는데 ${this.train.label}를 골랐어요`);
+    if (!this.paxOk()) out.push(`인원이 미션과 달라요 (${Object.entries(this.pax).filter(([, v]) => v).map(([k, v]) => `${this.data.passenger_types.find((p) => p.id === k).label} ${v}명`).join(', ')})`);
+    if (!this.seatOk(this.seats)) out.push(`좌석 ${this.seats.join(', ')}이(가) 조건(나란히, 창가 포함)에 맞지 않아요`);
+    return { ok: out.length === 0, mismatches: out };
+  }
+  suggestNext() {
+    const c = this.mission?.check; if (!c) return null;
+    const s = this.screen; const want = this.targetDate();
+    const order = ['task', 'from', 'to', 'to_all', 'date', 'time', 'pax', 'trains', 'seat_mode', 'seat_map', 'confirm'];
+    const idx = order.indexOf(s);
+    if (idx > order.indexOf('to_all') && this.to !== c.to) return { id: 'back', why: '도착역이 미션과 다름' };
+    if (idx > order.indexOf('date') && this.date !== want) return { id: 'back', why: '날짜가 미션과 다름' };
+    if (idx > order.indexOf('time') && this.hour !== null && c.period && (c.period === 'am') !== (this.hour < 12)) return { id: 'back', why: '시간대가 미션과 다름' };
+    if (idx > order.indexOf('pax') && !this.paxOk()) return { id: 'back', why: '인원이 미션과 다름' };
+    switch (s) {
+      case 'attract': return { id: 'attract', why: '시작하기' };
+      case 'task': return { id: 'task_buy', why: '표 사기' };
+      case 'find': return { id: 'back', why: '예약한 표가 없음' };
+      case 'from': return this.from === '서울' ? { id: 'from_ok', why: '출발역은 이미 서울' } : { id: 'from_서울', why: '출발역은 서울' };
+      case 'to': return this.st[c.to].main ? { id: `to_${c.to}`, why: '미션의 도착역' } : { id: 'to_all', why: '목록에 없는 역' };
+      case 'to_all': {
+        const all = [...this.data.stations].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+        const pg = Math.floor(all.findIndex((x) => x.name === c.to) / 12);
+        return pg > this.allPage ? { id: 'page_next', why: '다음 쪽에 있음' } : pg < this.allPage ? { id: 'page_prev', why: '이전 쪽에 있음' } : { id: `to_${c.to}`, why: '미션의 도착역' };
+      }
+      case 'date': {
+        const t = this.today(); const [wy, wm] = want.split('-').map(Number); const off = (wy - t.getFullYear()) * 12 + (wm - 1) - t.getMonth();
+        if (off > this.monthOffset) return { id: 'month_next', why: '다음 달' };
+        if (off < this.monthOffset) return { id: 'month_prev', why: '이전 달' };
+        return { id: `date_${want}`, why: c.date === 'tomorrow' ? '내일' : '오늘' };
+      }
+      case 'time': return { id: `hour_${c.period === 'am' ? '09' : '14'}`, why: c.period === 'am' ? '오전 아무 시간' : '오후 아무 시간' };
+      case 'pax': {
+        const w = c.pax || {};
+        for (const p of this.data.passenger_types) {
+          const goal = w[p.id] || 0;
+          if (this.pax[p.id] < goal) return { id: `pax_${p.id}_plus`, why: `${p.label} ${goal}명` };
+        }
+        for (const p of this.data.passenger_types) if (this.pax[p.id] > (w[p.id] || 0)) return { id: `pax_${p.id}_minus`, why: `${josa(p.label, '은', '는')} ${w[p.id] || 0}명` };
+        return { id: 'pax_ok', why: '인원이 맞음' };
+      }
+      case 'trains': {
+        const t = this.trainList().find((x) => !x.soldout && !x.past && (!c.type || x.type === c.type) && (!c.period || (c.period === 'am') === (Math.floor(x.dep / 60) % 24 < 12)));
+        return t ? { id: `train_${t.no}`, why: '조건에 맞는 첫 열차' } : { id: 'back', why: '조건에 맞는 열차가 없음, 시간을 바꾸기' };
+      }
+      case 'seat_mode': return c.seats ? { id: 'seat_manual', why: '창가·나란히는 직접 골라야 함' } : { id: 'seat_auto', why: '자동 배정이면 충분' };
+      case 'seat_map': {
+        const need = this.paxTotal();
+        if (this.seats.length === need && this.seatOk(this.seats)) return { id: 'seat_ok', why: '좌석이 조건에 맞음' };
+        if (need > 2) return null;
+        // 창가(A·D)부터 같은 줄 같은 쪽으로 need개가 모두 빈 묶음 찾기
+        const blocks = [];
+        for (let r = 1; r <= this.data.seat_map.rows; r += 1) {
+          for (const pair of [['A', 'B'], ['D', 'C']]) {
+            const ids = pair.slice(0, need).map((x) => `${r}${x}`);
+            if (ids.every((x) => !this.occupied(r, x.slice(-1)))) blocks.push(ids);
+          }
+        }
+        const fits = blocks.find((ids) => this.seats.every((s) => ids.includes(s)));
+        if (!fits) return this.seats.length ? { id: `seat_${this.seats[0]}`, why: '조건에 안 맞는 자리 취소' } : null;
+        const nxt = fits.find((x) => !this.seats.includes(x));
+        return nxt ? { id: `seat_${nxt}`, why: '창가가 포함된 나란한 빈자리' } : { id: 'seat_ok', why: '좌석이 조건에 맞음' };
+      }
+      case 'confirm': return { id: 'confirm_pay', why: '내용이 미션과 같음' };
+      case 'pay_method': return { id: 'pay_card', why: '카드 결제' };
+      case 'card': return this.cardPicked ? { id: 'card_slot', why: '카드 꽂기' } : { id: 'card', why: '카드 집기' };
+      case 'receipt': return { id: 'receipt_no', why: '둘 다 괜찮음' };
+      default: return null;
+    }
+  }
+}
+
+export function createKiosk(root, data, opts) {
+  return data.type === 'train' ? new TrainKiosk(root, data, opts) : new OrderKiosk(root, data, opts);
+}

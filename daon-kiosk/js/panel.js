@@ -1,0 +1,126 @@
+// 오른쪽 패널: 큰 글자 + 음성 동시 출력, 마이크 버튼, 다시 듣기, 글로 쓰기.
+
+const STATUS = {
+  idle: '🎤 말하기',
+  listening: '🔴 듣고 있어요 (다 말하면 다시 누르세요)',
+  thinking: '⏳ 생각 중이에요',
+  speaking: '🔊 말하는 중',
+  off: '🎤 지금은 혼자 해 보세요',
+};
+
+export class Panel {
+  constructor({ onSpeech, onText, showEnglish }) {
+    this.$ = (id) => document.getElementById(id);
+    this.onSpeech = onSpeech; this.onText = onText; this.showEnglish = showEnglish;
+    this.state = 'idle'; this.enabled = true; this.last = null; this.audio = null; this.rec = null;
+    this.$('mic').addEventListener('click', () => this.toggleMic());
+    this.$('replay').addEventListener('click', () => this.last && this.play(this.last));
+    this.$('text-toggle').addEventListener('click', () => { const f = this.$('text-form'); f.hidden = !f.hidden; if (!f.hidden) f.querySelector('input').focus(); });
+    this.$('text-form').addEventListener('submit', (e) => {
+      e.preventDefault(); const i = this.$('text-form').querySelector('input');
+      const t = i.value.trim(); if (!t) return; i.value = ''; this.setUser(t); this.onText(t);
+    });
+  }
+
+  setStatus(s) {
+    this.state = s;
+    const b = this.$('mic');
+    b.textContent = this.enabled ? STATUS[s] : STATUS.off;
+    b.dataset.state = this.enabled ? s : 'off';
+    b.disabled = !this.enabled || s === 'thinking';
+  }
+  setEnabled(on) { this.enabled = on; this.setStatus(this.state === 'listening' ? 'idle' : this.state); }
+  setUser(t) { this.$('user-line').textContent = t ? `내가 한 말: "${t}"` : ''; }
+  setMission(kiosk, mode, goal) {
+    this.$('mission').hidden = !goal;
+    this.$('mission-kiosk').textContent = kiosk || '';
+    this.$('mission-mode').textContent = mode === 'help' ? '도움 모드' : mode === 'real' ? '실전 모드' : '';
+    this.$('mission-mode').dataset.mode = mode || '';
+    this.$('mission-goal').textContent = goal || '';
+  }
+  clear() { this.stopAudio(); this.$('caption').textContent = ''; this.$('caption-en').textContent = ''; this.last = null; }
+
+  // 글자와 음성을 항상 같이 낸다. 서버가 음성(mp3 base64)을 주면 그걸, 없으면 브라우저 음성으로 읽는다.
+  say(text, { audio, text_en } = {}) {
+    if (!text) return;
+    this.last = { text, audio, text_en };
+    this.play(this.last);
+  }
+  play({ text, audio, text_en }) {
+    this.stopAudio();
+    this.$('caption').textContent = text;
+    this.$('caption-en').textContent = this.showEnglish && text_en ? text_en : '';
+    this.$('caption').classList.remove('pop'); void this.$('caption').offsetWidth; this.$('caption').classList.add('pop');
+    this.setStatus('speaking');
+    const token = (this.token = (this.token || 0) + 1);
+    const done = () => { if (token === this.token && this.state === 'speaking') this.setStatus('idle'); };
+    if (audio) {
+      this.audio = new Audio(`data:audio/mpeg;base64,${audio}`);
+      this.audio.onended = done; this.audio.onerror = done;
+      this.audio.play().catch(() => this.speakBrowser(text, done));
+    } else this.speakBrowser(text, done);
+  }
+  speakBrowser(text, done) {
+    if (!('speechSynthesis' in window)) { setTimeout(done, 1500); return; }
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'ko-KR'; u.rate = 0.9;
+    const v = speechSynthesis.getVoices().find((x) => x.lang?.startsWith('ko'));
+    if (v) u.voice = v;
+    u.onend = done; u.onerror = done;
+    speechSynthesis.speak(u);
+    setTimeout(done, 1500 + text.length * 180); // 음성이 안 나오는 환경 대비
+  }
+  stopAudio() {
+    if (this.audio) { this.audio.pause(); this.audio = null; }
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+  }
+  thinking() { this.setStatus('thinking'); }
+
+  // ---------------- 마이크: 한 번 누르면 시작, 다시 누르면 끝
+  // useBrowserSTT=true 면 브라우저 음성 인식(크롬)으로 글자를 바로 얻고, 아니면 녹음 파일을 서버로 보낸다.
+  async toggleMic() {
+    if (!this.enabled) return;
+    if (this.state === 'listening') { this.stopListening(); return; }
+    this.stopAudio();
+    try {
+      if (this.useBrowserSTT && (window.SpeechRecognition || window.webkitSpeechRecognition)) this.startBrowserSTT();
+      else await this.startRecorder();
+      this.setStatus('listening');
+      this.onListenStart?.();
+    } catch (e) {
+      this.setStatus('idle');
+      this.say('마이크를 쓸 수 없어요. 아래 "글로 쓰기"로 물어봐 주세요.');
+    }
+  }
+  async startRecorder() {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+    const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : {});
+    const chunks = [];
+    rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    rec.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+      const b64 = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
+      this.thinking();
+      this.onSpeech({ audio: b64, audio_mime: blob.type });
+    };
+    rec.start(); this.rec = { stop: () => rec.state !== 'inactive' && rec.stop() };
+  }
+  startBrowserSTT() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const r = new SR(); r.lang = 'ko-KR'; r.interimResults = false; r.continuous = true;
+    let text = '';
+    r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i += 1) if (e.results[i].isFinal) text += e.results[i][0].transcript; };
+    r.onend = () => { if (this.state !== 'listening' && this.state !== 'thinking') return; this.thinking(); this.setUser(text); this.onSpeech({ text }); };
+    r.start(); this.rec = { stop: () => r.stop() };
+  }
+  stopListening() { this.setStatus('thinking'); this.rec?.stop(); this.rec = null; }
+
+  // ---------------- 끝난 뒤 버튼
+  showAfter(buttons) {
+    const box = this.$('after'); box.replaceChildren();
+    for (const [label, fn] of buttons) { const b = document.createElement('button'); b.className = 'after-btn'; b.textContent = label; b.onclick = fn; box.append(b); }
+    box.hidden = !buttons.length;
+  }
+}

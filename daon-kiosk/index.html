@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>다온이와 키오스크 연습</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <main class="app">
+    <!-- 왼쪽: 연습용 키오스크 -->
+    <section class="left">
+      <div id="kiosk" class="kiosk" aria-label="연습용 키오스크"></div>
+    </section>
+
+    <!-- 오른쪽: 도우미 다온이 -->
+    <aside class="right">
+      <header class="helper">
+        <div class="avatar" aria-hidden="true">🧑</div>
+        <div>
+          <div class="helper-name">도우미 다온이</div>
+          <div class="helper-sub">궁금한 건 언제든 물어보세요</div>
+        </div>
+      </header>
+
+      <div id="mission" class="mission" hidden>
+        <div class="mission-top"><span id="mission-kiosk"></span><span id="mission-mode" class="badge"></span></div>
+        <div class="mission-label">오늘의 연습</div>
+        <div id="mission-goal" class="mission-goal"></div>
+      </div>
+
+      <div class="speech">
+        <div id="caption" class="caption" aria-live="polite"></div>
+        <div id="caption-en" class="caption-en"></div>
+        <div id="user-line" class="user-line"></div>
+      </div>
+
+      <button id="mic" class="mic" data-state="idle">🎤 말하기</button>
+      <div class="sub-row">
+        <button id="replay" class="sub-btn">🔁 다시 듣기</button>
+        <button id="text-toggle" class="sub-btn">⌨ 글로 쓰기</button>
+      </div>
+      <form id="text-form" class="text-form" hidden>
+        <input type="text" placeholder="여기에 물어볼 말을 쓰세요" aria-label="물어볼 말">
+        <button type="submit">보내기</button>
+      </form>
+
+      <div id="after" class="after" hidden></div>
+
+      <details id="debug" class="debug" hidden>
+        <summary>개발용: 상태 JSON</summary>
+        <div id="dbg-mode" class="dbg-mode"></div>
+        <div class="dbg-row">
+          <button id="dbg-copy">사건별 샘플 전체 복사</button>
+          <button id="dbg-idle">30초 힌트 바로 보기</button>
+          <button id="dbg-reset">60초 초기화 바로 보기</button>
+        </div>
+        <div class="dbg-label">모은 사건: <span id="dbg-events"></span></div>
+        <div class="dbg-label">보낸 것 (화면 → 서버)</div><pre id="dbg-req"></pre>
+        <div class="dbg-label">받은 것 (서버 → 화면)</div><pre id="dbg-res"></pre>
+      </details>
+    </aside>
+  </main>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

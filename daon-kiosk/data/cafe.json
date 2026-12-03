@@ -1,0 +1,1164 @@
+{
+  "id": "cafe",
+  "type": "order",
+  "name": "다온 커피",
+  "emoji": "☕",
+  "theme": "cafe",
+  "idle_hint_sec": 30,
+  "reset_sec": 60,
+  "page_size": 8,
+  "place": {
+    "question": "드시고 가시나요?",
+    "choices": [
+      {
+        "id": "dine_in",
+        "label": "매장에서 먹기",
+        "add": 0
+      },
+      {
+        "id": "takeout",
+        "label": "포장(가지고 가기)",
+        "add": 0
+      }
+    ]
+  },
+  "banner": {
+    "text": "🍓 신메뉴 딸기 듬뿍 라떼 출시!",
+    "tab": "신메뉴"
+  },
+  "start_tab": "신메뉴",
+  "tabs": [
+    "신메뉴",
+    "커피",
+    "디카페인",
+    "콜드브루",
+    "라떼",
+    "에이드·주스",
+    "스무디·프라페",
+    "티",
+    "디저트",
+    "베이커리",
+    "MD상품"
+  ],
+  "option_style": "sheet",
+  "option_groups": {
+    "temp": {
+      "label": "온도",
+      "choices": [
+        {
+          "id": "hot",
+          "label": "따뜻하게(HOT)",
+          "add": 0,
+          "default": true
+        },
+        {
+          "id": "ice",
+          "label": "차갑게(ICE)",
+          "add": 0
+        }
+      ]
+    },
+    "size": {
+      "label": "크기",
+      "choices": [
+        {
+          "id": "regular",
+          "label": "레귤러",
+          "add": 0,
+          "default": true
+        },
+        {
+          "id": "large",
+          "label": "라지",
+          "add": 700
+        }
+      ]
+    },
+    "shot": {
+      "label": "샷",
+      "choices": [
+        {
+          "id": "basic",
+          "label": "기본",
+          "add": 0,
+          "default": true
+        },
+        {
+          "id": "extra",
+          "label": "샷 추가",
+          "add": 500
+        },
+        {
+          "id": "light",
+          "label": "연하게",
+          "add": 0
+        }
+      ]
+    },
+    "syrup": {
+      "label": "시럽",
+      "choices": [
+        {
+          "id": "none",
+          "label": "없음",
+          "add": 0,
+          "default": true
+        },
+        {
+          "id": "vanilla",
+          "label": "바닐라",
+          "add": 500
+        },
+        {
+          "id": "hazelnut",
+          "label": "헤이즐넛",
+          "add": 500
+        },
+        {
+          "id": "caramel",
+          "label": "카라멜",
+          "add": 500
+        }
+      ]
+    },
+    "ice": {
+      "label": "얼음 양",
+      "when": {
+        "temp": [
+          "ice"
+        ]
+      },
+      "choices": [
+        {
+          "id": "less",
+          "label": "적게",
+          "add": 0
+        },
+        {
+          "id": "normal",
+          "label": "보통",
+          "add": 0,
+          "default": true
+        },
+        {
+          "id": "more",
+          "label": "많이",
+          "add": 0
+        }
+      ]
+    },
+    "sweet": {
+      "label": "당도",
+      "choices": [
+        {
+          "id": "30",
+          "label": "30%",
+          "add": 0
+        },
+        {
+          "id": "50",
+          "label": "50%",
+          "add": 0
+        },
+        {
+          "id": "70",
+          "label": "70%",
+          "add": 0
+        },
+        {
+          "id": "100",
+          "label": "100%",
+          "add": 0,
+          "default": true
+        }
+      ]
+    },
+    "milk": {
+      "label": "우유",
+      "choices": [
+        {
+          "id": "normal",
+          "label": "일반",
+          "add": 0,
+          "default": true
+        },
+        {
+          "id": "lowfat",
+          "label": "저지방",
+          "add": 0
+        },
+        {
+          "id": "oat",
+          "label": "오트",
+          "add": 600
+        }
+      ]
+    },
+    "whip": {
+      "label": "휘핑크림",
+      "choices": [
+        {
+          "id": "no",
+          "label": "없음",
+          "add": 0,
+          "default": true
+        },
+        {
+          "id": "yes",
+          "label": "있음",
+          "add": 500
+        }
+      ]
+    }
+  },
+  "items": [
+    {
+      "id": "blacksesame_latte",
+      "name": "흑임자 크림라떼",
+      "tab": "신메뉴",
+      "price": 4500,
+      "emoji": "🖤",
+      "options": [
+        "temp",
+        "size",
+        "sweet",
+        "ice"
+      ]
+    },
+    {
+      "id": "strawberry_milk_latte",
+      "name": "딸기 듬뿍 라떼",
+      "tab": "신메뉴",
+      "price": 4800,
+      "emoji": "🍓",
+      "options": [
+        "size",
+        "sweet",
+        "ice"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "yuzu_chamomile",
+      "name": "유자 캐모마일",
+      "tab": "신메뉴",
+      "price": 4200,
+      "emoji": "🍋",
+      "options": [
+        "temp",
+        "size",
+        "ice"
+      ]
+    },
+    {
+      "id": "matcha_cream_frappe",
+      "name": "말차 크림 프라페",
+      "tab": "신메뉴",
+      "price": 5200,
+      "emoji": "🍵",
+      "options": [
+        "size",
+        "whip"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "americano_hot",
+      "name": "(HOT) 아메리카노",
+      "tab": "커피",
+      "price": 2000,
+      "emoji": "☕",
+      "options": [
+        "size",
+        "shot",
+        "syrup"
+      ],
+      "fixed": {
+        "temp": "hot"
+      }
+    },
+    {
+      "id": "americano_ice",
+      "name": "(ICE) 아메리카노",
+      "tab": "커피",
+      "price": 2000,
+      "emoji": "🧊",
+      "options": [
+        "size",
+        "shot",
+        "syrup",
+        "ice"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "latte_hot",
+      "name": "(HOT) 카페라떼",
+      "tab": "커피",
+      "price": 3200,
+      "emoji": "☕",
+      "options": [
+        "size",
+        "shot",
+        "syrup",
+        "milk"
+      ],
+      "fixed": {
+        "temp": "hot"
+      }
+    },
+    {
+      "id": "latte_ice",
+      "name": "(ICE) 카페라떼",
+      "tab": "커피",
+      "price": 3200,
+      "emoji": "🧊",
+      "options": [
+        "size",
+        "shot",
+        "syrup",
+        "ice",
+        "milk"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "vanilla_latte",
+      "name": "바닐라라떼",
+      "tab": "커피",
+      "price": 3700,
+      "emoji": "🥛",
+      "options": [
+        "temp",
+        "size",
+        "shot",
+        "syrup",
+        "ice",
+        "milk"
+      ]
+    },
+    {
+      "id": "hazelnut_americano",
+      "name": "헤이즐넛 아메리카노",
+      "tab": "커피",
+      "price": 2500,
+      "emoji": "🌰",
+      "options": [
+        "temp",
+        "size",
+        "shot",
+        "syrup",
+        "ice"
+      ]
+    },
+    {
+      "id": "cappuccino",
+      "name": "카푸치노",
+      "tab": "커피",
+      "price": 3200,
+      "emoji": "☕",
+      "options": [
+        "temp",
+        "size",
+        "shot",
+        "syrup",
+        "ice",
+        "milk"
+      ]
+    },
+    {
+      "id": "mocha",
+      "name": "카페모카",
+      "tab": "커피",
+      "price": 3800,
+      "emoji": "🍫",
+      "options": [
+        "temp",
+        "size",
+        "shot",
+        "syrup",
+        "ice",
+        "milk",
+        "whip"
+      ]
+    },
+    {
+      "id": "caramel_macchiato",
+      "name": "카라멜 마키아토",
+      "tab": "커피",
+      "price": 3900,
+      "emoji": "🍮",
+      "options": [
+        "temp",
+        "size",
+        "shot",
+        "syrup",
+        "ice",
+        "milk"
+      ]
+    },
+    {
+      "id": "condensed_latte",
+      "name": "연유라떼",
+      "tab": "커피",
+      "price": 3900,
+      "emoji": "🥛",
+      "options": [
+        "temp",
+        "size",
+        "shot",
+        "syrup",
+        "ice",
+        "milk"
+      ]
+    },
+    {
+      "id": "einspanner",
+      "name": "아인슈페너",
+      "tab": "커피",
+      "price": 4000,
+      "emoji": "🍦",
+      "options": [
+        "temp",
+        "size",
+        "shot",
+        "syrup",
+        "ice"
+      ]
+    },
+    {
+      "id": "espresso",
+      "name": "에스프레소",
+      "tab": "커피",
+      "price": 1800,
+      "emoji": "☕",
+      "options": [
+        "shot"
+      ],
+      "fixed": {
+        "temp": "hot"
+      }
+    },
+    {
+      "id": "honey_americano",
+      "name": "꿀 아메리카노",
+      "tab": "커피",
+      "price": 2800,
+      "emoji": "🍯",
+      "options": [
+        "temp",
+        "size",
+        "shot",
+        "syrup",
+        "ice"
+      ]
+    },
+    {
+      "id": "dolce_latte",
+      "name": "돌체라떼",
+      "tab": "커피",
+      "price": 3900,
+      "emoji": "🥛",
+      "options": [
+        "temp",
+        "size",
+        "shot",
+        "syrup",
+        "ice",
+        "milk"
+      ]
+    },
+    {
+      "id": "decaf_americano",
+      "name": "디카페인 아메리카노",
+      "tab": "디카페인",
+      "price": 2500,
+      "emoji": "☕",
+      "options": [
+        "temp",
+        "size",
+        "shot",
+        "syrup",
+        "ice"
+      ]
+    },
+    {
+      "id": "decaf_latte",
+      "name": "디카페인 카페라떼",
+      "tab": "디카페인",
+      "price": 3700,
+      "emoji": "🥛",
+      "options": [
+        "temp",
+        "size",
+        "shot",
+        "syrup",
+        "ice",
+        "milk"
+      ]
+    },
+    {
+      "id": "decaf_vanilla_latte",
+      "name": "디카페인 바닐라라떼",
+      "tab": "디카페인",
+      "price": 4200,
+      "emoji": "🥛",
+      "options": [
+        "temp",
+        "size",
+        "shot",
+        "syrup",
+        "ice",
+        "milk"
+      ]
+    },
+    {
+      "id": "coldbrew",
+      "name": "콜드브루",
+      "tab": "콜드브루",
+      "price": 3300,
+      "emoji": "🧊",
+      "options": [
+        "size",
+        "ice"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "coldbrew_latte",
+      "name": "콜드브루 라떼",
+      "tab": "콜드브루",
+      "price": 3800,
+      "emoji": "🧊",
+      "options": [
+        "size",
+        "ice",
+        "milk"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "vanilla_cream_coldbrew",
+      "name": "바닐라 크림 콜드브루",
+      "tab": "콜드브루",
+      "price": 4300,
+      "emoji": "🧊",
+      "options": [
+        "size",
+        "ice"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "greentea_latte",
+      "name": "녹차라떼",
+      "tab": "라떼",
+      "price": 3500,
+      "emoji": "🍵",
+      "options": [
+        "temp",
+        "size",
+        "sweet",
+        "milk",
+        "ice"
+      ]
+    },
+    {
+      "id": "sweetpotato_latte",
+      "name": "고구마라떼",
+      "tab": "라떼",
+      "price": 3500,
+      "emoji": "🍠",
+      "options": [
+        "temp",
+        "size",
+        "sweet",
+        "milk",
+        "ice"
+      ]
+    },
+    {
+      "id": "choco_latte",
+      "name": "초코라떼",
+      "tab": "라떼",
+      "price": 3300,
+      "emoji": "🍫",
+      "options": [
+        "temp",
+        "size",
+        "sweet",
+        "milk",
+        "whip",
+        "ice"
+      ]
+    },
+    {
+      "id": "milk_tea",
+      "name": "밀크티",
+      "tab": "라떼",
+      "price": 3800,
+      "emoji": "🧋",
+      "options": [
+        "temp",
+        "size",
+        "sweet",
+        "milk",
+        "ice"
+      ]
+    },
+    {
+      "id": "grain_latte",
+      "name": "곡물라떼",
+      "tab": "라떼",
+      "price": 3300,
+      "emoji": "🌾",
+      "options": [
+        "temp",
+        "size",
+        "sweet",
+        "milk",
+        "ice"
+      ]
+    },
+    {
+      "id": "strawberry_latte",
+      "name": "딸기라떼",
+      "tab": "라떼",
+      "price": 3900,
+      "emoji": "🍓",
+      "options": [
+        "size",
+        "sweet",
+        "ice"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "brown_sugar_milk",
+      "name": "흑당 밀크",
+      "tab": "라떼",
+      "price": 3700,
+      "emoji": "🥛",
+      "options": [
+        "temp",
+        "size",
+        "sweet",
+        "ice"
+      ]
+    },
+    {
+      "id": "lemon_ade",
+      "name": "레몬에이드",
+      "tab": "에이드·주스",
+      "price": 3500,
+      "emoji": "🍋",
+      "options": [
+        "size",
+        "sweet",
+        "ice"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "grapefruit_ade",
+      "name": "자몽에이드",
+      "tab": "에이드·주스",
+      "price": 3500,
+      "emoji": "🍊",
+      "options": [
+        "size",
+        "sweet",
+        "ice"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "greengrape_ade",
+      "name": "청포도에이드",
+      "tab": "에이드·주스",
+      "price": 3500,
+      "emoji": "🍇",
+      "options": [
+        "size",
+        "sweet",
+        "ice"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "bluelemon_ade",
+      "name": "블루레몬에이드",
+      "tab": "에이드·주스",
+      "price": 3700,
+      "emoji": "💙",
+      "options": [
+        "size",
+        "sweet",
+        "ice"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "orange_juice",
+      "name": "오렌지주스",
+      "tab": "에이드·주스",
+      "price": 3800,
+      "emoji": "🍊",
+      "options": [
+        "size",
+        "ice"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "kiwi_juice",
+      "name": "키위주스",
+      "tab": "에이드·주스",
+      "price": 3800,
+      "emoji": "🥝",
+      "options": [
+        "size",
+        "ice"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "tomato_juice",
+      "name": "토마토주스",
+      "tab": "에이드·주스",
+      "price": 3800,
+      "emoji": "🍅",
+      "options": [
+        "size",
+        "ice"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "strawberry_yogurt_smoothie",
+      "name": "딸기 요거트 스무디",
+      "tab": "스무디·프라페",
+      "price": 4200,
+      "emoji": "🍓",
+      "options": [
+        "size",
+        "sweet"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "plain_yogurt_smoothie",
+      "name": "플레인 요거트 스무디",
+      "tab": "스무디·프라페",
+      "price": 3900,
+      "emoji": "🥛",
+      "options": [
+        "size",
+        "sweet"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "mango_smoothie",
+      "name": "망고 스무디",
+      "tab": "스무디·프라페",
+      "price": 4200,
+      "emoji": "🥭",
+      "options": [
+        "size",
+        "sweet"
+      ],
+      "fixed": {
+        "temp": "ice"
+      },
+      "soldout": true
+    },
+    {
+      "id": "cookie_frappe",
+      "name": "쿠키 프라페",
+      "tab": "스무디·프라페",
+      "price": 4300,
+      "emoji": "🍪",
+      "options": [
+        "size",
+        "whip"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "mintchoco_frappe",
+      "name": "민트초코 프라페",
+      "tab": "스무디·프라페",
+      "price": 4300,
+      "emoji": "🌿",
+      "options": [
+        "size",
+        "whip"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "coffee_frappe",
+      "name": "커피 프라페",
+      "tab": "스무디·프라페",
+      "price": 4000,
+      "emoji": "☕",
+      "options": [
+        "size",
+        "whip"
+      ],
+      "fixed": {
+        "temp": "ice"
+      }
+    },
+    {
+      "id": "chamomile",
+      "name": "캐모마일",
+      "tab": "티",
+      "price": 2500,
+      "emoji": "🌼",
+      "options": [
+        "temp",
+        "size",
+        "ice"
+      ]
+    },
+    {
+      "id": "peppermint",
+      "name": "페퍼민트",
+      "tab": "티",
+      "price": 2500,
+      "emoji": "🌿",
+      "options": [
+        "temp",
+        "size",
+        "ice"
+      ]
+    },
+    {
+      "id": "earlgrey",
+      "name": "얼그레이",
+      "tab": "티",
+      "price": 2500,
+      "emoji": "🫖",
+      "options": [
+        "temp",
+        "size",
+        "ice"
+      ]
+    },
+    {
+      "id": "yuzu_tea",
+      "name": "유자차",
+      "tab": "티",
+      "price": 3000,
+      "emoji": "🍋",
+      "options": [
+        "temp",
+        "size",
+        "ice"
+      ]
+    },
+    {
+      "id": "ginger_tea",
+      "name": "생강차",
+      "tab": "티",
+      "price": 3000,
+      "emoji": "🫚",
+      "options": [
+        "size"
+      ],
+      "fixed": {
+        "temp": "hot"
+      }
+    },
+    {
+      "id": "jujube_tea",
+      "name": "대추차",
+      "tab": "티",
+      "price": 3300,
+      "emoji": "🌰",
+      "options": [
+        "size"
+      ],
+      "fixed": {
+        "temp": "hot"
+      }
+    },
+    {
+      "id": "lemon_tea",
+      "name": "레몬차",
+      "tab": "티",
+      "price": 3000,
+      "emoji": "🍋",
+      "options": [
+        "temp",
+        "size",
+        "ice"
+      ]
+    },
+    {
+      "id": "green_tea",
+      "name": "녹차",
+      "tab": "티",
+      "price": 2500,
+      "emoji": "🍵",
+      "options": [
+        "temp",
+        "size",
+        "ice"
+      ]
+    },
+    {
+      "id": "croffle",
+      "name": "크로플",
+      "tab": "디저트",
+      "price": 3500,
+      "emoji": "🧇"
+    },
+    {
+      "id": "icecream_croffle",
+      "name": "아이스크림 크로플",
+      "tab": "디저트",
+      "price": 4500,
+      "emoji": "🍨"
+    },
+    {
+      "id": "tiramisu",
+      "name": "티라미수 케이크",
+      "tab": "디저트",
+      "price": 4800,
+      "emoji": "🍰"
+    },
+    {
+      "id": "cheesecake",
+      "name": "치즈케이크",
+      "tab": "디저트",
+      "price": 4800,
+      "emoji": "🧀"
+    },
+    {
+      "id": "choco_cake",
+      "name": "초코 케이크",
+      "tab": "디저트",
+      "price": 4800,
+      "emoji": "🎂"
+    },
+    {
+      "id": "macaron",
+      "name": "마카롱",
+      "tab": "디저트",
+      "price": 2300,
+      "emoji": "🍬",
+      "soldout": true
+    },
+    {
+      "id": "cookie",
+      "name": "쿠키",
+      "tab": "디저트",
+      "price": 2000,
+      "emoji": "🍪"
+    },
+    {
+      "id": "scone",
+      "name": "스콘",
+      "tab": "디저트",
+      "price": 3000,
+      "emoji": "🥐"
+    },
+    {
+      "id": "hamcheese_sandwich",
+      "name": "햄치즈 샌드위치",
+      "tab": "베이커리",
+      "price": 4500,
+      "emoji": "🥪"
+    },
+    {
+      "id": "egg_sandwich",
+      "name": "에그 샌드위치",
+      "tab": "베이커리",
+      "price": 4300,
+      "emoji": "🥚"
+    },
+    {
+      "id": "salt_bread",
+      "name": "소금빵",
+      "tab": "베이커리",
+      "price": 2800,
+      "emoji": "🥖",
+      "soldout": true
+    },
+    {
+      "id": "bagel",
+      "name": "베이글(크림치즈)",
+      "tab": "베이커리",
+      "price": 3500,
+      "emoji": "🥯"
+    },
+    {
+      "id": "hotdog",
+      "name": "핫도그",
+      "tab": "베이커리",
+      "price": 3500,
+      "emoji": "🌭"
+    },
+    {
+      "id": "tumbler",
+      "name": "텀블러",
+      "tab": "MD상품",
+      "price": 15000,
+      "emoji": "🥤"
+    },
+    {
+      "id": "beans",
+      "name": "원두 200g",
+      "tab": "MD상품",
+      "price": 12000,
+      "emoji": "🫘"
+    },
+    {
+      "id": "dripbag",
+      "name": "드립백 5개",
+      "tab": "MD상품",
+      "price": 6000,
+      "emoji": "📦"
+    }
+  ],
+  "popups": [
+    {
+      "id": "dessert_upsell",
+      "trigger": "after_add",
+      "once": true,
+      "when_tab_not": [
+        "디저트",
+        "베이커리",
+        "MD상품"
+      ],
+      "text": "디저트도 함께 하시겠어요?",
+      "sub": "크로플 3,500원",
+      "accept": {
+        "label": "크로플 추가",
+        "add_item": "croffle"
+      },
+      "decline": {
+        "label": "괜찮아요"
+      }
+    }
+  ],
+  "point": true,
+  "pay_methods": [
+    {
+      "id": "card",
+      "label": "신용·체크카드",
+      "add": 0
+    },
+    {
+      "id": "easy",
+      "label": "간편결제",
+      "add": 0
+    },
+    {
+      "id": "gift",
+      "label": "기프티콘",
+      "add": 0
+    }
+  ],
+  "missions": [
+    {
+      "id": "cafe_easy",
+      "level": "쉬움",
+      "goal": "따뜻한 아메리카노 한 잔을 포장해 가세요",
+      "check": {
+        "place": "takeout",
+        "cart": [
+          {
+            "item": "americano_hot",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "cafe_normal",
+      "level": "보통",
+      "goal": "차가운 고구마라떼 라지 한 잔, 당도 50%로 매장에서 드세요",
+      "check": {
+        "place": "dine_in",
+        "cart": [
+          {
+            "item": "sweetpotato_latte",
+            "qty": 1,
+            "opts": {
+              "temp": "ice",
+              "size": "large",
+              "sweet": "50"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "cafe_hard",
+      "level": "어려움",
+      "goal": "따뜻한 아메리카노 연하게 두 잔, 딸기 요거트 스무디 한 잔, 치즈케이크 하나를 포장해 가세요",
+      "check": {
+        "place": "takeout",
+        "cart": [
+          {
+            "item": "americano_hot",
+            "qty": 2,
+            "opts": {
+              "shot": "light"
+            }
+          },
+          {
+            "item": "strawberry_yogurt_smoothie",
+            "qty": 1
+          },
+          {
+            "item": "cheesecake",
+            "qty": 1
+          }
+        ]
+      }
+    }
+  ]
+}

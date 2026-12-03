@@ -1,0 +1,403 @@
+{
+  "id": "train",
+  "type": "train",
+  "name": "다온 철도",
+  "emoji": "🚆",
+  "theme": "train",
+  "idle_hint_sec": 30,
+  "reset_sec": 60,
+  "tasks": [
+    {
+      "id": "buy",
+      "label": "승차권 구매",
+      "add": 0
+    },
+    {
+      "id": "find",
+      "label": "예약 승차권 찾기",
+      "add": 0
+    },
+    {
+      "id": "refund",
+      "label": "승차권 환불",
+      "add": 0
+    }
+  ],
+  "default_from": "서울",
+  "stations": [
+    {
+      "name": "서울",
+      "min": 0,
+      "price": 0,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "용산",
+      "min": 5,
+      "price": 2600,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "광명",
+      "min": 15,
+      "price": 8400,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "수원",
+      "min": 30,
+      "price": 4800,
+      "ktx": false,
+      "main": true
+    },
+    {
+      "name": "천안아산",
+      "min": 35,
+      "price": 14400,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "오송",
+      "min": 45,
+      "price": 18500,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "대전",
+      "min": 60,
+      "price": 23700,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "김천구미",
+      "min": 85,
+      "price": 30300,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "동대구",
+      "min": 110,
+      "price": 43500,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "경주",
+      "min": 125,
+      "price": 49300,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "울산",
+      "min": 135,
+      "price": 53500,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "부산",
+      "min": 160,
+      "price": 59800,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "익산",
+      "min": 85,
+      "price": 32400,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "전주",
+      "min": 100,
+      "price": 34800,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "광주송정",
+      "min": 110,
+      "price": 46800,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "목포",
+      "min": 145,
+      "price": 52800,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "순천",
+      "min": 150,
+      "price": 44700,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "여수엑스포",
+      "min": 170,
+      "price": 47200,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "강릉",
+      "min": 115,
+      "price": 27600,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "평창",
+      "min": 85,
+      "price": 22500,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "원주",
+      "min": 60,
+      "price": 16300,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "포항",
+      "min": 150,
+      "price": 52600,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "진주",
+      "min": 180,
+      "price": 54300,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "마산",
+      "min": 170,
+      "price": 52400,
+      "ktx": true,
+      "main": true
+    },
+    {
+      "name": "영등포",
+      "min": 12,
+      "price": 2600,
+      "ktx": false,
+      "main": false
+    },
+    {
+      "name": "청량리",
+      "min": 15,
+      "price": 2600,
+      "ktx": true,
+      "main": false
+    },
+    {
+      "name": "서대전",
+      "min": 70,
+      "price": 21900,
+      "ktx": true,
+      "main": false
+    },
+    {
+      "name": "구포",
+      "min": 155,
+      "price": 57500,
+      "ktx": true,
+      "main": false
+    },
+    {
+      "name": "밀양",
+      "min": 135,
+      "price": 50300,
+      "ktx": true,
+      "main": false
+    },
+    {
+      "name": "정읍",
+      "min": 110,
+      "price": 39400,
+      "ktx": true,
+      "main": false
+    },
+    {
+      "name": "나주",
+      "min": 120,
+      "price": 48600,
+      "ktx": true,
+      "main": false
+    },
+    {
+      "name": "동해",
+      "min": 150,
+      "price": 32700,
+      "ktx": true,
+      "main": false
+    },
+    {
+      "name": "안동",
+      "min": 120,
+      "price": 33600,
+      "ktx": true,
+      "main": false
+    },
+    {
+      "name": "제천",
+      "min": 80,
+      "price": 21400,
+      "ktx": false,
+      "main": false
+    },
+    {
+      "name": "영주",
+      "min": 110,
+      "price": 28700,
+      "ktx": true,
+      "main": false
+    },
+    {
+      "name": "구미",
+      "min": 90,
+      "price": 30800,
+      "ktx": false,
+      "main": false
+    }
+  ],
+  "train_types": [
+    {
+      "id": "KTX",
+      "label": "KTX",
+      "speed": 1.0,
+      "price": 1.0,
+      "seats_per_row": 4
+    },
+    {
+      "id": "새마을",
+      "label": "ITX-새마을",
+      "speed": 1.6,
+      "price": 0.68,
+      "seats_per_row": 4
+    },
+    {
+      "id": "무궁화",
+      "label": "무궁화호",
+      "speed": 1.9,
+      "price": 0.46,
+      "seats_per_row": 4
+    }
+  ],
+  "passenger_types": [
+    {
+      "id": "adult",
+      "label": "어른",
+      "discount": 0,
+      "note": "만 13세 이상"
+    },
+    {
+      "id": "child",
+      "label": "어린이",
+      "discount": 0.5,
+      "note": "만 6~12세"
+    },
+    {
+      "id": "senior",
+      "label": "경로",
+      "discount": 0.3,
+      "note": "만 65세 이상"
+    },
+    {
+      "id": "disabled",
+      "label": "장애인",
+      "discount": 0.5,
+      "note": "복지카드 필요"
+    }
+  ],
+  "seat_map": {
+    "car": 5,
+    "rows": 14,
+    "backward_rows": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "pay_methods": [
+    {
+      "id": "card",
+      "label": "신용·체크카드",
+      "add": 0
+    },
+    {
+      "id": "transit",
+      "label": "교통카드",
+      "add": 0
+    }
+  ],
+  "point": false,
+  "missions": [
+    {
+      "id": "train_easy",
+      "level": "쉬움",
+      "goal": "내일 오후에 서울에서 대전 가는 기차표를 어른 1명으로 사세요 (좌석은 자동 배정)",
+      "check": {
+        "to": "대전",
+        "date": "tomorrow",
+        "period": "pm",
+        "pax": {
+          "adult": 1
+        }
+      }
+    },
+    {
+      "id": "train_normal",
+      "level": "보통",
+      "goal": "내일 오전에 서울에서 부산 가는 KTX 표를 경로 할인 1명으로 사세요",
+      "check": {
+        "to": "부산",
+        "date": "tomorrow",
+        "period": "am",
+        "type": "KTX",
+        "pax": {
+          "senior": 1
+        }
+      }
+    },
+    {
+      "id": "train_hard",
+      "level": "어려움",
+      "goal": "내일 오전 서울에서 부산 가는 KTX, 경로 2명, 좌석을 직접 골라 나란히 앉되 한 명은 창가로 앉으세요",
+      "check": {
+        "to": "부산",
+        "date": "tomorrow",
+        "period": "am",
+        "type": "KTX",
+        "pax": {
+          "senior": 2
+        },
+        "seats": {
+          "adjacent": true,
+          "window": true
+        }
+      }
+    }
+  ]
+}
