@@ -1,0 +1,1125 @@
+{
+  "id": "cafe",
+  "name": "다온 커피",
+  "idle_hint_sec": 30,
+  "warning_sec": 50,
+  "reset_sec": 60,
+  "page_size": 8,
+  "places": [
+    {
+      "id": "dine_in",
+      "label": "매장"
+    },
+    {
+      "id": "takeout",
+      "label": "포장"
+    }
+  ],
+  "initial_tab": "신메뉴",
+  "tabs": [
+    "신메뉴",
+    "커피",
+    "디카페인",
+    "콜드브루",
+    "라떼(커피 없음)",
+    "에이드·주스",
+    "스무디·프라페",
+    "티",
+    "디저트",
+    "베이커리",
+    "MD"
+  ],
+  "items": [
+    {
+      "id": "black_sesame_cream_latte",
+      "name": "흑임자 크림라떼",
+      "tab": "신메뉴",
+      "price": 5900,
+      "flow": [
+        "size",
+        "sweetness",
+        "milk",
+        "ice",
+        "whip"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "double_strawberry_latte",
+      "name": "딸기 듬뿍 라떼",
+      "tab": "신메뉴",
+      "price": 5900,
+      "flow": [
+        "size",
+        "sweetness",
+        "milk",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "yuzu_chamomile",
+      "name": "유자 캐모마일",
+      "tab": "신메뉴",
+      "price": 4800,
+      "flow": [
+        "size",
+        "sweetness"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "matcha_cream_frappe",
+      "name": "말차 크림 프라페",
+      "tab": "신메뉴",
+      "price": 6100,
+      "flow": [
+        "size",
+        "sweetness",
+        "whip"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "americano_hot",
+      "name": "(HOT) 아메리카노",
+      "tab": "커피",
+      "price": 3200,
+      "flow": [
+        "size",
+        "shot",
+        "syrup"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "americano_ice",
+      "name": "(ICE) 아메리카노",
+      "tab": "커피",
+      "price": 3200,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "cafe_latte_hot",
+      "name": "(HOT) 카페라떼",
+      "tab": "커피",
+      "price": 4000,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "milk"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "cafe_latte_ice",
+      "name": "(ICE) 카페라떼",
+      "tab": "커피",
+      "price": 4000,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "milk",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "vanilla_latte",
+      "name": "바닐라라떼",
+      "tab": "커피",
+      "price": 4500,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "milk"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "hazelnut_americano",
+      "name": "헤이즐넛 아메리카노",
+      "tab": "커피",
+      "price": 3800,
+      "flow": [
+        "size",
+        "shot",
+        "syrup"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "cappuccino",
+      "name": "카푸치노",
+      "tab": "커피",
+      "price": 4200,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "milk"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "cafe_mocha",
+      "name": "카페모카",
+      "tab": "커피",
+      "price": 4700,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "milk",
+        "whip"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "caramel_macchiato",
+      "name": "카라멜 마키아토",
+      "tab": "커피",
+      "price": 4800,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "milk"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "condensed_milk_latte",
+      "name": "연유라떼",
+      "tab": "커피",
+      "price": 4800,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "milk"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "einspanner",
+      "name": "아인슈페너",
+      "tab": "커피",
+      "price": 5100,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "whip"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "espresso",
+      "name": "에스프레소",
+      "tab": "커피",
+      "price": 3000,
+      "flow": [
+        "shot"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "honey_americano",
+      "name": "꿀 아메리카노",
+      "tab": "커피",
+      "price": 3900,
+      "flow": [
+        "size",
+        "shot",
+        "syrup"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "dolce_latte",
+      "name": "돌체라떼",
+      "tab": "커피",
+      "price": 4900,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "milk"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "flat_white",
+      "name": "플랫화이트",
+      "tab": "커피",
+      "price": 4300,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "milk"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "coconut_latte",
+      "name": "코코넛 라떼",
+      "tab": "커피",
+      "price": 4900,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "milk",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "decaf_americano_hot",
+      "name": "(HOT) 디카페인 아메리카노",
+      "tab": "디카페인",
+      "price": 3800,
+      "flow": [
+        "size",
+        "shot",
+        "syrup"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "decaf_americano_ice",
+      "name": "(ICE) 디카페인 아메리카노",
+      "tab": "디카페인",
+      "price": 3800,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "decaf_latte",
+      "name": "디카페인 카페라떼",
+      "tab": "디카페인",
+      "price": 4600,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "milk"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "decaf_vanilla_latte",
+      "name": "디카페인 바닐라라떼",
+      "tab": "디카페인",
+      "price": 4900,
+      "flow": [
+        "size",
+        "shot",
+        "syrup",
+        "milk"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "cold_brew",
+      "name": "콜드브루",
+      "tab": "콜드브루",
+      "price": 4100,
+      "flow": [
+        "size",
+        "syrup",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "cold_brew_latte",
+      "name": "콜드브루 라떼",
+      "tab": "콜드브루",
+      "price": 4700,
+      "flow": [
+        "size",
+        "milk",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "vanilla_cream_cold_brew",
+      "name": "바닐라 크림 콜드브루",
+      "tab": "콜드브루",
+      "price": 5300,
+      "flow": [
+        "size",
+        "ice",
+        "whip"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "green_tea_latte",
+      "name": "녹차라떼",
+      "tab": "라떼(커피 없음)",
+      "price": 4500,
+      "flow": [
+        "size",
+        "sweetness",
+        "milk"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "sweet_potato_latte_hot",
+      "name": "(HOT) 고구마라떼",
+      "tab": "라떼(커피 없음)",
+      "price": 4700,
+      "flow": [
+        "size",
+        "sweetness",
+        "milk"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "sweet_potato_latte_ice",
+      "name": "(ICE) 고구마라떼",
+      "tab": "라떼(커피 없음)",
+      "price": 4700,
+      "flow": [
+        "size",
+        "sweetness",
+        "milk",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "chocolate_latte",
+      "name": "초코라떼",
+      "tab": "라떼(커피 없음)",
+      "price": 4500,
+      "flow": [
+        "size",
+        "sweetness",
+        "milk",
+        "whip"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "milk_tea",
+      "name": "밀크티",
+      "tab": "라떼(커피 없음)",
+      "price": 4600,
+      "flow": [
+        "size",
+        "sweetness",
+        "milk",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "grain_latte",
+      "name": "곡물라떼",
+      "tab": "라떼(커피 없음)",
+      "price": 4700,
+      "flow": [
+        "size",
+        "sweetness",
+        "milk"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "strawberry_latte",
+      "name": "딸기라떼",
+      "tab": "라떼(커피 없음)",
+      "price": 4900,
+      "flow": [
+        "size",
+        "sweetness",
+        "milk",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "brown_sugar_milk",
+      "name": "흑당 밀크",
+      "tab": "라떼(커피 없음)",
+      "price": 4900,
+      "flow": [
+        "size",
+        "sweetness",
+        "milk",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "lemon_ade",
+      "name": "레몬 에이드",
+      "tab": "에이드·주스",
+      "price": 4700,
+      "flow": [
+        "size",
+        "sweetness",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "grapefruit_ade",
+      "name": "자몽 에이드",
+      "tab": "에이드·주스",
+      "price": 4800,
+      "flow": [
+        "size",
+        "sweetness",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "green_grape_ade",
+      "name": "청포도 에이드",
+      "tab": "에이드·주스",
+      "price": 4800,
+      "flow": [
+        "size",
+        "sweetness",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "blue_lemon_ade",
+      "name": "블루레몬 에이드",
+      "tab": "에이드·주스",
+      "price": 4900,
+      "flow": [
+        "size",
+        "sweetness",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "orange_juice",
+      "name": "오렌지 주스",
+      "tab": "에이드·주스",
+      "price": 4900,
+      "flow": [
+        "size",
+        "sweetness",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "kiwi_juice",
+      "name": "키위 주스",
+      "tab": "에이드·주스",
+      "price": 4900,
+      "flow": [
+        "size",
+        "sweetness",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "tomato_juice",
+      "name": "토마토 주스",
+      "tab": "에이드·주스",
+      "price": 4900,
+      "flow": [
+        "size",
+        "sweetness",
+        "ice"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "strawberry_yogurt_smoothie",
+      "name": "딸기 요거트 스무디",
+      "tab": "스무디·프라페",
+      "price": 5300,
+      "flow": [
+        "size",
+        "sweetness",
+        "whip"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "plain_yogurt_smoothie",
+      "name": "플레인 요거트 스무디",
+      "tab": "스무디·프라페",
+      "price": 5100,
+      "flow": [
+        "size",
+        "sweetness",
+        "whip"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "mango_smoothie",
+      "name": "망고 스무디",
+      "tab": "스무디·프라페",
+      "price": 5200,
+      "flow": [
+        "size",
+        "sweetness",
+        "whip"
+      ],
+      "soldout": true,
+      "hours": null
+    },
+    {
+      "id": "cookie_frappe",
+      "name": "쿠키 프라페",
+      "tab": "스무디·프라페",
+      "price": 5600,
+      "flow": [
+        "size",
+        "sweetness",
+        "whip"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "mint_choco_frappe",
+      "name": "민트초코 프라페",
+      "tab": "스무디·프라페",
+      "price": 5600,
+      "flow": [
+        "size",
+        "sweetness",
+        "whip"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "coffee_frappe",
+      "name": "커피 프라페",
+      "tab": "스무디·프라페",
+      "price": 5500,
+      "flow": [
+        "size",
+        "sweetness",
+        "whip"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "chamomile",
+      "name": "캐모마일",
+      "tab": "티",
+      "price": 3800,
+      "flow": [
+        "size"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "peppermint",
+      "name": "페퍼민트",
+      "tab": "티",
+      "price": 3800,
+      "flow": [
+        "size"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "earl_grey",
+      "name": "얼그레이",
+      "tab": "티",
+      "price": 3800,
+      "flow": [
+        "size"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "yuzu_tea",
+      "name": "유자차",
+      "tab": "티",
+      "price": 4200,
+      "flow": [
+        "size",
+        "sweetness"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "ginger_tea",
+      "name": "생강차",
+      "tab": "티",
+      "price": 4200,
+      "flow": [
+        "size",
+        "sweetness"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "jujube_tea",
+      "name": "대추차",
+      "tab": "티",
+      "price": 4200,
+      "flow": [
+        "size",
+        "sweetness"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "lemon_tea",
+      "name": "레몬차",
+      "tab": "티",
+      "price": 4200,
+      "flow": [
+        "size",
+        "sweetness"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "green_tea",
+      "name": "녹차",
+      "tab": "티",
+      "price": 3800,
+      "flow": [
+        "size"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "croffle",
+      "name": "크로플",
+      "tab": "디저트",
+      "price": 3800,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "ice_cream_croffle",
+      "name": "아이스크림 크로플",
+      "tab": "디저트",
+      "price": 5200,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "tiramisu",
+      "name": "티라미수 케이크",
+      "tab": "디저트",
+      "price": 5600,
+      "flow": [],
+      "soldout": true,
+      "hours": null
+    },
+    {
+      "id": "cheesecake",
+      "name": "치즈케이크",
+      "tab": "디저트",
+      "price": 5400,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "chocolate_cake",
+      "name": "초코 케이크",
+      "tab": "디저트",
+      "price": 5400,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "macaron",
+      "name": "마카롱",
+      "tab": "디저트",
+      "price": 2300,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "cookie",
+      "name": "쿠키",
+      "tab": "디저트",
+      "price": 2100,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "scone",
+      "name": "스콘",
+      "tab": "디저트",
+      "price": 3000,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "ham_cheese_sandwich",
+      "name": "햄치즈 샌드위치",
+      "tab": "베이커리",
+      "price": 4900,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "egg_sandwich",
+      "name": "에그 샌드위치",
+      "tab": "베이커리",
+      "price": 4700,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "salt_bread",
+      "name": "소금빵",
+      "tab": "베이커리",
+      "price": 2800,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "bagel",
+      "name": "베이글",
+      "tab": "베이커리",
+      "price": 3000,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "hot_dog",
+      "name": "핫도그",
+      "tab": "베이커리",
+      "price": 3900,
+      "flow": [],
+      "soldout": true,
+      "hours": null
+    },
+    {
+      "id": "tumbler",
+      "name": "텀블러",
+      "tab": "MD",
+      "price": 14000,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "coffee_beans",
+      "name": "원두",
+      "tab": "MD",
+      "price": 12000,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "drip_bag",
+      "name": "드립백",
+      "tab": "MD",
+      "price": 6500,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    }
+  ],
+  "option_labels": {
+    "size": "크기",
+    "shot": "커피 진하기",
+    "syrup": "시럽",
+    "ice": "얼음",
+    "sweetness": "당도",
+    "milk": "우유",
+    "whip": "휘핑크림"
+  },
+  "options": {
+    "size": [
+      {
+        "id": "regular",
+        "label": "기본",
+        "add": 0,
+        "default": true
+      },
+      {
+        "id": "large",
+        "label": "라지",
+        "add": 500
+      }
+    ],
+    "shot": [
+      {
+        "id": "regular",
+        "label": "보통",
+        "add": 0,
+        "default": true
+      },
+      {
+        "id": "light",
+        "label": "연하게",
+        "add": 0
+      },
+      {
+        "id": "extra_shot",
+        "label": "샷 추가",
+        "add": 500
+      }
+    ],
+    "syrup": [
+      {
+        "id": "none",
+        "label": "넣지 않기",
+        "add": 0,
+        "default": true
+      },
+      {
+        "id": "vanilla",
+        "label": "바닐라 시럽",
+        "add": 300
+      },
+      {
+        "id": "hazelnut",
+        "label": "헤이즐넛 시럽",
+        "add": 300
+      }
+    ],
+    "ice": [
+      {
+        "id": "regular",
+        "label": "보통",
+        "add": 0,
+        "default": true
+      },
+      {
+        "id": "less",
+        "label": "얼음 적게",
+        "add": 0
+      },
+      {
+        "id": "none",
+        "label": "얼음 없이",
+        "add": 0
+      }
+    ],
+    "sweetness": [
+      {
+        "id": "100",
+        "label": "당도 100%",
+        "add": 0,
+        "default": true
+      },
+      {
+        "id": "50",
+        "label": "당도 50%",
+        "add": 0
+      },
+      {
+        "id": "0",
+        "label": "당도 0%",
+        "add": 0
+      }
+    ],
+    "milk": [
+      {
+        "id": "regular",
+        "label": "일반 우유",
+        "add": 0,
+        "default": true
+      },
+      {
+        "id": "low_fat",
+        "label": "저지방 우유",
+        "add": 0
+      },
+      {
+        "id": "oat",
+        "label": "귀리 음료",
+        "add": 600
+      }
+    ],
+    "whip": [
+      {
+        "id": "none",
+        "label": "휘핑 없이",
+        "add": 0,
+        "default": true
+      },
+      {
+        "id": "add",
+        "label": "휘핑 추가",
+        "add": 400
+      }
+    ]
+  },
+  "popups": [
+    {
+      "id": "dessert_offer",
+      "after": "item_options",
+      "when": {
+        "tab": [
+          "신메뉴",
+          "커피",
+          "디카페인",
+          "콜드브루",
+          "라떼(커피 없음)",
+          "에이드·주스",
+          "스무디·프라페",
+          "티"
+        ]
+      },
+      "text": "쿠키도 함께 담으시겠어요? 2,100원이에요.",
+      "buttons": [
+        "쿠키 추가",
+        "괜찮아요"
+      ],
+      "effects": {
+        "쿠키 추가": {
+          "add_item": "cookie"
+        },
+        "괜찮아요": {}
+      }
+    }
+  ],
+  "missions": [
+    {
+      "level": "쉬움",
+      "goal": "따뜻한 아메리카노 한 잔, 포장",
+      "check": {
+        "place": "takeout",
+        "cart": [
+          {
+            "item": "americano_hot",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "level": "보통",
+      "goal": "차가운 고구마라떼 라지, 당도 50%, 매장",
+      "check": {
+        "place": "dine_in",
+        "cart": [
+          {
+            "item": "sweet_potato_latte_ice",
+            "qty": 1,
+            "size": "large",
+            "sweetness": "50"
+          }
+        ]
+      }
+    },
+    {
+      "level": "어려움",
+      "goal": "따뜻한 아메리카노 연하게 2잔 + 딸기 요거트 스무디 + 치즈케이크, 포장",
+      "check": {
+        "place": "takeout",
+        "cart": [
+          {
+            "item": "americano_hot",
+            "qty": 2,
+            "shot": "light"
+          },
+          {
+            "item": "strawberry_yogurt_smoothie",
+            "qty": 1
+          },
+          {
+            "item": "cheesecake",
+            "qty": 1
+          }
+        ]
+      }
+    }
+  ]
+}
