@@ -15,7 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from openai import AsyncOpenAI, OpenAIError
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 ROOT = Path(__file__).resolve().parent
 PROMPT = (ROOT / "prompt.md").read_text(encoding="utf-8")
@@ -37,6 +37,8 @@ SENSITIVE_NUMBER = re.compile(
 PRIVACY = ("카드나 주민등록번호, 비밀번호는 말씀하지 마세요. 여기서는 연습용 카드만 써요.",
            "Please keep card numbers, ID numbers, and PINs private. Use only the practice card here.")
 LOCAL_REPLIES = {
+    "start": ("연습을 시작해 볼까요? 막히면 편하게 물어보세요.",
+              "Shall we start practicing? Ask me if you get stuck."),
     "no_speech": ("잘 들리지 않았어요. 한 번 더 말씀해 주세요.",
                   "I couldn't hear that. Please say it again."),
     "speech_error": ("지금은 음성을 듣기 어려워요. 잠시 뒤 다시 말씀해 주세요.",
@@ -50,7 +52,7 @@ LOCAL_REPLIES = {
 Kiosk = Literal["cafe", "fastfood", "train"]
 HintLevel = Literal[1, 2, 3]
 Event = Literal["idle", "wrong_press", "user_speech", "popup", "timeout_reset",
-                "goal_done", "session_log", "select_kiosk"]
+                "goal_done", "session_log", "select_kiosk", "session_start", "launcher_speech"]
 log = logging.getLogger(__name__)
 
 
@@ -59,6 +61,7 @@ class Button(BaseModel):
     label: str = Field(min_length=1, max_length=160)
     position: str | None = Field(default=None, max_length=100)
     disabled: bool = False
+    state: str | None = Field(default=None, max_length=40)
 
 
 class StuckPoint(BaseModel):
@@ -75,23 +78,33 @@ class SessionLog(BaseModel):
     stuck_points: list[StuckPoint] = Field(default_factory=list, max_length=30)
 
 
+class MissionResult(BaseModel):
+    ok: bool
+    mismatches: list[str] = Field(default_factory=list, max_length=40)
+
+
 class ChatRequest(BaseModel):
     event: Event
+    phase: Literal["task", "review"] = "task"
     mode: Literal["hint", "help", "real"] = "hint"
     kiosk: Kiosk | None = None
     screen: str = Field(default="", max_length=100)
     visible_buttons: list[Button] = Field(default_factory=list, max_length=80)
     all_menu_names: list[str] = Field(default_factory=list, max_length=150)
-    cart: list[dict] = Field(default_factory=list, max_length=40)
+    cart: list[str | dict] = Field(default_factory=list, max_length=40)
     goal: str = Field(default="", max_length=500)
     hint_level: HintLevel = 1
     seconds_idle: int | None = Field(default=None, ge=0)
     user_said: str | None = Field(default=None, max_length=1500)
     audio: str | None = Field(default=None, max_length=MAX_BASE64_CHARS + 200)
-    audio_mime: str = Field(default="audio/webm", max_length=120)
+    audio_mime: str | None = Field(default=None, max_length=120)
     english_caption: bool = False
     stuck_again: bool = False
     session_log: SessionLog | None = None
+    result: MissionResult | None = None
+    next_step: dict | None = None
+    popup: dict | None = None
+    selection: dict | None = None
 
 
 class ChatReply(BaseModel):
@@ -102,10 +115,17 @@ class ChatReply(BaseModel):
     transcript: str | None = None
     text_en: str | None = None
 
+    @computed_field
+    @property
+    def user_text(self) -> str | None:
+        return self.transcript
+
 
 app = FastAPI(title="Daon Kiosk Coach")
-origins = [origin.strip() for origin in os.getenv("DAON_FRONTEND_ORIGINS", "").split(",")
-           if origin.strip()]
+configured_origins = os.getenv(
+    "DAON_FRONTEND_ORIGINS", "http://localhost:5500,http://127.0.0.1:5500"
+)
+origins = [origin.strip() for origin in configured_origins.split(",") if origin.strip()]
 if origins:
     app.add_middleware(CORSMiddleware, allow_origins=origins,
                        allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
@@ -137,13 +157,13 @@ def openai_client():
     return AsyncOpenAI(api_key=key, timeout=20, max_retries=1)
 
 
-def decode_recording(audio: str, mime: str) -> tuple[str, bytes, str]:
+def decode_recording(audio: str, mime: str | None) -> tuple[str, bytes, str]:
     if audio.startswith("data:"):
         header, separator, audio = audio.partition(",")
         if not separator or not header.lower().endswith(";base64"):
             raise HTTPException(status_code=422, detail="음성은 Base64로 보내 주세요.")
         mime = header[5:]
-    mime = mime.split(";", 1)[0].strip().lower()
+    mime = (mime or "audio/webm").split(";", 1)[0].strip().lower()
     extension = AUDIO_EXTENSIONS.get(mime)
     if not extension:
         raise HTTPException(status_code=422, detail="지원하지 않는 음성 형식입니다.")
@@ -169,8 +189,10 @@ def function_tool(name: str, description: str, properties: dict) -> dict:
 def actions_for(request: ChatRequest, said: str) -> dict:
     level = request.hint_level
     tools = {}
-    visible_ids = list(dict.fromkeys(button.id for button in request.visible_buttons
-                                    if not button.disabled))
+    visible_ids = list(dict.fromkeys(
+        button.id for button in request.visible_buttons
+        if not button.disabled and button.state not in {"품절", "판매 시간 아님", "누를 수 없음"}
+    ))
     if request.mode != "real" and request.event in EVENTS_WITH_GUIDANCE:
         if level == 3 and visible_ids:
             tools["highlight_button"] = function_tool(
@@ -186,7 +208,10 @@ def actions_for(request: ChatRequest, said: str) -> dict:
                     "set_hint_level", "Raise the next turn's hint level by one.",
                     {"n": {"type": "integer", "enum": [level + 1]}},
                 )
-    if request.event == "goal_done" or (request.event == "session_log" and said):
+    mission_completed = request.event == "goal_done" and (
+        request.result is None or request.result.ok
+    )
+    if mission_completed or (request.event == "session_log" and said):
         tools["end_session"] = function_tool(
             "end_session", "Close the help conversation after success, or review on request.",
             {"summary": {"type": "string"}},
@@ -322,14 +347,18 @@ async def with_audio(client: AsyncOpenAI, reply: ChatReply) -> ChatReply:
     return reply
 
 
+@app.post("/chat", response_model=ChatReply)
 @app.post("/api/chat", response_model=ChatReply)
 async def chat(request: ChatRequest):
     silent = ChatReply(hint_level=request.hint_level)
-    if request.mode == "real" and request.event != "session_log":
-        return silent
+    if request.mode == "real":
+        if request.phase == "review" and request.event == "user_speech":
+            request = request.model_copy(update={"event": "session_log"})
+        elif request.event != "session_log":
+            return silent
     if request.event == "idle" and request.seconds_idle is not None and request.seconds_idle < 30:
         return silent
-    if request.event != "select_kiosk" and request.kiosk is None:
+    if request.event not in {"select_kiosk", "launcher_speech"} and request.kiosk is None:
         raise HTTPException(status_code=422, detail="kiosk를 지정해 주세요.")
     if request.event == "session_log":
         if request.mode != "real" or request.session_log is None:
@@ -339,8 +368,17 @@ async def chat(request: ChatRequest):
 
     said = (request.user_said or "").strip()
     recording = None
-    if not said and request.audio and request.event in {"user_speech", "session_log", "select_kiosk"}:
+    if not said and request.audio and request.event in {
+        "user_speech", "session_log", "select_kiosk", "launcher_speech"
+    }:
         recording = decode_recording(request.audio, request.audio_mime)
+    if request.event == "launcher_speech" and not recording:
+        if SENSITIVE_NUMBER.search(said):
+            return local_reply(request, PRIVACY)
+        if not said:
+            return local_reply(request, LOCAL_REPLIES["no_speech"])
+        return ChatReply(hint_level=request.hint_level, transcript=said)
+
     client = openai_client()
 
     if recording:
@@ -358,8 +396,12 @@ async def chat(request: ChatRequest):
 
     if SENSITIVE_NUMBER.search(said):
         reply = local_reply(request, PRIVACY)
+    elif request.event == "launcher_speech":
+        return ChatReply(hint_level=request.hint_level, transcript=said)
     elif request.event == "select_kiosk":
         reply = select_kiosk(request, said)
+    elif request.event == "session_start":
+        reply = local_reply(request, LOCAL_REPLIES["start"])
     elif request.event == "user_speech" and not said:
         reply = local_reply(request, LOCAL_REPLIES["no_speech"])
     elif request.event == "timeout_reset":
