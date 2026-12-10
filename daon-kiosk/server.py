@@ -1,5 +1,6 @@
 """FastAPI backend for Daon, the kiosk practice companion."""
 
+import asyncio
 import base64
 import binascii
 import json
@@ -14,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from openai import AsyncOpenAI, OpenAIError
+from openai import APIConnectionError, APIStatusError, AsyncOpenAI, OpenAIError
 from pydantic import BaseModel, Field, computed_field
 
 from dotenv import load_dotenv
@@ -57,7 +58,8 @@ LOCAL_REPLIES = {
 Kiosk = Literal["cafe", "fastfood", "train"]
 HintLevel = Literal[1, 2, 3]
 Event = Literal["idle", "wrong_press", "user_speech", "popup", "timeout_reset",
-                "goal_done", "session_log", "select_kiosk", "session_start", "launcher_speech"]
+                "goal_done", "session_log", "select_kiosk", "session_start", "launcher_speech",
+                "launcher_chat"]
 log = logging.getLogger(__name__)
 
 
@@ -100,6 +102,11 @@ class SessionLog(BaseModel):
 class MissionResult(BaseModel):
     ok: bool
     mismatches: list[str] = Field(default_factory=list, max_length=40)
+
+
+class Turn(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str = Field(max_length=1500)
 
 
 class ChatRequest(BaseModel):
@@ -162,6 +169,7 @@ class ChatRequest(BaseModel):
 
     english_caption: bool = False
     stuck_again: bool = False
+    history: list[Turn] = Field(default_factory=list, max_length=12)
 
     session_log: SessionLog | None = None
     result: MissionResult | None = None
@@ -174,6 +182,8 @@ class ChatReply(BaseModel):
     hint_level: HintLevel
     transcript: str | None = None
     text_en: str | None = None
+    # 실패했을 때만 채워짐. 예: "stt:insufficient_quota", "chat:invalid_api_key"
+    error_code: str | None = None
 
     @computed_field
     @property
@@ -214,7 +224,22 @@ def openai_client():
     key = os.getenv("OPENAI_API_KEY")
     if not key:
         raise HTTPException(status_code=503, detail="OPENAI_API_KEY를 설정해 주세요.")
-    return AsyncOpenAI(api_key=key, timeout=20, max_retries=1)
+    return AsyncOpenAI(api_key=key, timeout=15, max_retries=1)
+
+
+# 단계별 최대 대기 시간(초). 합계가 js/config.js 의 TIMEOUT_MS 보다 짧아야 한다.
+STT_TIMEOUT, CHAT_TIMEOUT, TTS_TIMEOUT = 12, 20, 12
+
+
+def error_name(error: Exception) -> str:
+    """사용자에게 보여도 되는 짧은 실패 원인. API 키가 섞일 수 있는 원문은 쓰지 않는다."""
+    if isinstance(error, HTTPException):
+        return "no_api_key"
+    if isinstance(error, APIStatusError):
+        return str(error.code or f"http_{error.status_code}")
+    if isinstance(error, (APIConnectionError, asyncio.TimeoutError)):
+        return "timeout_or_network"
+    return type(error).__name__
 
 
 def decode_recording(audio: str, mime: str | None) -> tuple[str, bytes, str]:
@@ -253,37 +278,17 @@ def actions_for(request: ChatRequest, said: str) -> dict:
         button.id for button in request.visible_buttons
         if not button.disabled and button.state not in {"품절", "판매 시간 아님", "누를 수 없음"}
     ))
-    
     if request.mode != "real" and request.event in EVENTS_WITH_GUIDANCE:
-
         if level == 3 and visible_ids:
             tools["highlight_button"] = function_tool(
-                "highlight_button",
-                "Highlight one visible enabled button without pressing it.",
+                "highlight_button", "Highlight one visible enabled button without pressing it.",
                 {"id": {"type": "string", "enum": visible_ids}},
             )
-
-        if (
-            request.event == "user_speech"
-            and request.stuck_again
-            and level < 3
-        ):
+        if request.event == "user_speech" and request.stuck_again and level < 3:
             tools["set_hint_level"] = function_tool(
-                "set_hint_level",
-                "Raise the next turn's hint level by one.",
+                "set_hint_level", "Raise the next turn's hint level by one.",
                 {"n": {"type": "integer", "enum": [level + 1]}},
             )
-            
-    mission_completed = (
-        request.event == "goal_done"
-        and request.result is not None
-        and request.result.ok
-    )
-    if mission_completed or (request.event == "session_log" and said):
-        tools["end_session"] = function_tool(
-            "end_session", "Close the help conversation after success, or review on request.",
-            {"summary": {"type": "string"}},
-        )
     return tools
 
 
@@ -309,24 +314,22 @@ def validate_call(name: str, arguments: str, tools: dict) -> dict | None:
         return {"type": "highlight", "id": args["id"]}
     if name == "set_hint_level":
         return {"type": name, "n": args["n"]}
-    if name == "end_session":
-        summary = args["summary"].strip()[:240]
-        if not summary or SENSITIVE_NUMBER.search(summary):
-            return None
-        return {"type": name, "summary": summary}
     return {"type": name}
 
 
 # Keep the turn self-contained so concurrent browser sessions share no conversation state.
 async def coach(client: AsyncOpenAI, request: ChatRequest, said: str) -> ChatReply:
     tools = actions_for(request, said)
-    context = request.model_dump(exclude={"audio", "audio_mime", "user_said"}, exclude_none=True)
+    context = request.model_dump(exclude={"audio", "audio_mime", "user_said", "history"}, exclude_none=True)
     context["mode"] = "real" if request.mode == "real" else "hint"
     context["user_said"] = said
     if request.event == "session_log":
         points = context["session_log"]["stuck_points"]
         context["session_log"]["stuck_points"] = sorted(points, key=lambda p: p["sec"], reverse=True)
-    conversation = [{"role": "user", "content": json.dumps(context, ensure_ascii=False)}]
+    # 이전 대화는 화면이 보내 준다. 서버에는 아무것도 저장하지 않는다.
+    conversation = [{"role": turn.role, "content": turn.text} for turn in request.history
+                    if turn.text.strip() and not SENSITIVE_NUMBER.search(turn.text)]
+    conversation.append({"role": "user", "content": json.dumps(context, ensure_ascii=False)})
     reply = ChatReply(hint_level=request.hint_level, transcript=said or None)
     output_format = {
         "type": "json_schema", "name": "daon_reply", "strict": True,
@@ -400,18 +403,34 @@ def select_kiosk(request: ChatRequest, said: str) -> ChatReply:
                        transcript=said, actions=[{"type": "select_kiosk", "kiosk": kiosk}])
 
 
-async def with_audio(client: AsyncOpenAI, reply: ChatReply) -> ChatReply:
-    if reply.text:
+def chat_failed(request: ChatRequest, said: str, error: Exception) -> ChatReply:
+    """모델이 답하지 못해도 키오스크 엔진이 계산한 다음 버튼은 안내한다."""
+    lines = LOCAL_REPLIES["chat_error"]
+    step = request.next_step or {}
+    button = next((b for b in request.visible_buttons
+                   if b.id == step.get("id") and not b.disabled
+                   and b.state not in {"품절", "판매 시간 아님", "누를 수 없음"}), None)
+    if button and request.mode != "real":
+        where = f"{button.position}의 " if button.position else ""
+        lines = (f"지금은 자세히 답하기 어려워요. 우선 {where}'{button.label}' 버튼을 눌러 보세요.",
+                 f"I can't answer fully right now. For now, try the '{button.label}' button.")
+    return local_reply(request, lines, transcript=said or None,
+                       error_code=f"chat:{error_name(error)}")
+
+
+async def with_audio(client: AsyncOpenAI | None, reply: ChatReply) -> ChatReply:
+    # 이미 OpenAI 호출이 실패했으면 기다리지 않고 브라우저 음성으로 읽는다.
+    if reply.text and client and not reply.error_code:
         try:
-            speech = await client.audio.speech.create(
+            speech = await asyncio.wait_for(client.audio.speech.create(
                 model=os.getenv("OPENAI_TTS_MODEL", "gpt-4o-mini-tts"),
                 voice=os.getenv("OPENAI_TTS_VOICE", "coral"),
-                input=reply.text, response_format="mp3", speed=0.85,
+                input=reply.text, response_format="mp3", speed=float(os.getenv("OPENAI_TTS_SPEED", "0.85")),
                 instructions="Speak polite Korean slowly and warmly. Pause between sentences.",
-            )
+            ), TTS_TIMEOUT)
             reply.audio = base64.b64encode(speech.content).decode("ascii")
-        except OpenAIError as error:
-            log.warning("Daon TTS failed: %s", type(error).__name__)
+        except (OpenAIError, asyncio.TimeoutError) as error:
+            log.warning("Daon TTS failed: %s", error_name(error))
     return reply
 
 
@@ -426,7 +445,7 @@ async def chat(request: ChatRequest):
             return silent
     if request.event == "idle" and request.seconds_idle is not None and request.seconds_idle < 30:
         return silent
-    if request.event not in {"select_kiosk", "launcher_speech"} and request.kiosk is None:
+    if request.event not in {"select_kiosk", "launcher_speech", "launcher_chat"} and request.kiosk is None:
         raise HTTPException(status_code=422, detail="kiosk를 지정해 주세요.")
     if request.event == "session_log":
         if request.mode != "real" or request.session_log is None:
@@ -447,18 +466,29 @@ async def chat(request: ChatRequest):
             return local_reply(request, LOCAL_REPLIES["no_speech"])
         return ChatReply(hint_level=request.hint_level, transcript=said)
 
-    client = openai_client()
+    try:
+        client = openai_client()
+    except HTTPException as error:
+        log.error("OPENAI_API_KEY가 없습니다. daon-kiosk/.env 를 확인하세요.")
+        if recording:
+            return local_reply(request, LOCAL_REPLIES["speech_error"],
+                               error_code=f"stt:{error_name(error)}")
+        if request.event in {"select_kiosk", "session_start", "timeout_reset"}:
+            client = None
+        else:
+            return chat_failed(request, said, error)
 
     if recording:
         try:
-            transcription = await client.audio.transcriptions.create(
+            transcription = await asyncio.wait_for(client.audio.transcriptions.create(
                 model=os.getenv("OPENAI_STT_MODEL", "gpt-4o-mini-transcribe"),
                 file=recording, language="ko",
-            )
+            ), STT_TIMEOUT)
             said = transcription.text.strip()
-        except OpenAIError as error:
-            log.warning("Daon STT failed: %s", type(error).__name__)
-            return await with_audio(client, local_reply(request, LOCAL_REPLIES["speech_error"]))
+        except (OpenAIError, asyncio.TimeoutError) as error:
+            log.warning("Daon STT failed: %s", error_name(error))
+            return local_reply(request, LOCAL_REPLIES["speech_error"],
+                               error_code=f"stt:{error_name(error)}")
         if not said:
             return await with_audio(client, local_reply(request, LOCAL_REPLIES["no_speech"]))
 
@@ -477,9 +507,9 @@ async def chat(request: ChatRequest):
         reply.hint_level = 1
     else:
         try:
-            reply = await coach(client, request, said)
-        except (OpenAIError, ValueError, TypeError, KeyError) as error:
-            log.warning("Daon chat failed: %s", type(error).__name__)
-            reply = local_reply(request, LOCAL_REPLIES["chat_error"], transcript=said or None)
+            reply = await asyncio.wait_for(coach(client, request, said), CHAT_TIMEOUT)
+        except (OpenAIError, asyncio.TimeoutError, ValueError, TypeError, KeyError) as error:
+            log.warning("Daon chat failed: %s", error_name(error))
+            reply = chat_failed(request, said, error)
 
     return await with_audio(client, reply)

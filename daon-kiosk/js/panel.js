@@ -30,6 +30,7 @@ export class Panel {
     b.disabled = !this.enabled || s === 'thinking';
   }
   setEnabled(on) { this.enabled = on; this.setStatus(this.state === 'listening' ? 'idle' : this.state); }
+  setNotice(t) { const n = this.$('notice'); n.textContent = t; n.hidden = !t; }
   setUser(t) { this.$('user-line').textContent = t ? `내가 한 말: "${t}"` : ''; }
   setMission(kiosk, mode, goal) {
     this.$('mission').hidden = !goal;
@@ -82,6 +83,7 @@ export class Panel {
     if (!this.enabled) return;
     if (this.state === 'listening') { this.stopListening(); return; }
     this.stopAudio();
+    this.token = (this.token || 0) + 1; // 멈춘 안내 음성의 '끝남' 처리가 듣기 상태를 바꾸지 않게
     try {
       if (this.useBrowserSTT && (window.SpeechRecognition || window.webkitSpeechRecognition)) this.startBrowserSTT();
       else await this.startRecorder();
@@ -111,8 +113,12 @@ export class Panel {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     const r = new SR(); r.lang = 'ko-KR'; r.interimResults = false; r.continuous = true;
     let text = '';
+    let failed = null;
+    r.onerror = (e) => { failed = e.error; };
     r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i += 1) if (e.results[i].isFinal) text += e.results[i][0].transcript; };
-    r.onend = () => { if (this.state !== 'listening' && this.state !== 'thinking') return; this.thinking(); this.setUser(text); this.onSpeech({ text }); };
+    r.onend = () => { if (this.state !== 'listening' && this.state !== 'thinking') return;
+      if (!text && (failed === 'not-allowed' || failed === 'audio-capture')) { this.say('마이크를 쓸 수 없어요. 아래 "글로 쓰기"로 물어봐 주세요.'); return; }
+      this.thinking(); this.setUser(text); this.onSpeech({ text }); };
     r.start(); this.rec = { stop: () => r.stop() };
   }
   stopListening() { this.setStatus('thinking'); this.rec?.stop(); this.rec = null; }

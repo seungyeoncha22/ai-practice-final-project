@@ -7,7 +7,7 @@
 
 ```bash
 cd daon-kiosk
-python -m http.server 5500
+python -m http.server 5500 --bind 127.0.0.1
 ```
 
 | 주소 | 용도 |
@@ -145,12 +145,15 @@ from fastapi.middleware.cors import CORSMiddleware
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 ```
 
-또는 서버가 이 폴더를 직접 띄우면 포트가 같아져서 필요 없습니다.
+이 폴더에는 `.env`(API 키)가 있으므로 폴더 전체를 `StaticFiles`로 띄우지 마세요.
 
-```python
-from fastapi.staticfiles import StaticFiles
-app.mount("/", StaticFiles(directory="daon-kiosk", html=True), name="kiosk")  # /chat 라우트보다 아래에
+### 대답이나 음성 인식이 안 될 때
+
+```bash
+python check_openai.py
 ```
+
+대화·음성 합성·음성 인식을 한 번씩 불러 보고 실패 원인을 알려 줍니다.
 
 ## 5. 넘길 것
 
