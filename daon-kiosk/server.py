@@ -17,7 +17,12 @@ from fastapi.responses import JSONResponse
 from openai import AsyncOpenAI, OpenAIError
 from pydantic import BaseModel, Field, computed_field
 
+from dotenv import load_dotenv
+
 ROOT = Path(__file__).resolve().parent
+
+load_dotenv(ROOT / ".env")
+
 PROMPT = (ROOT / "prompt.md").read_text(encoding="utf-8")
 EVENTS_WITH_GUIDANCE = {"idle", "wrong_press", "user_speech", "popup"}
 MAX_AUDIO_BYTES = 4 * 1024 * 1024
