@@ -204,8 +204,10 @@ async function callServer(payload) {
   if (!app.usingMock) {
     try {
       const r = await fetch(CONFIG.SERVER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(CONFIG.TIMEOUT_MS) });
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return await r.json();
+      if (!r.ok) throw new Error(`HTTP ${r.status}: ${await r.text()}`);
+      const result = await r.json();
+      console.log('다온이 서버 응답:', { ...result, audio: result.audio ? '[audio]' : null });
+      return result;
     } catch (e) {
       console.warn('서버 연결 실패:', e.message);
       if (CONFIG.MOCK === 'never') return { text: '지금 다온이와 연결이 안 돼요. 잠시 후 다시 해 주세요.', actions: [], error_code: 'offline' };

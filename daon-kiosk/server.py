@@ -284,7 +284,7 @@ def actions_for(request: ChatRequest, said: str) -> dict:
                 "highlight_button", "Highlight one visible enabled button without pressing it.",
                 {"id": {"type": "string", "enum": visible_ids}},
             )
-        if request.stuck_again and level < 3:
+        if request.event == "user_speech" and request.stuck_again and level < 3:
             tools["set_hint_level"] = function_tool(
                 "set_hint_level", "Raise the next turn's hint level by one.",
                 {"n": {"type": "integer", "enum": [level + 1]}},
