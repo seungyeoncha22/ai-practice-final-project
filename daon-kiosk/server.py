@@ -89,27 +89,68 @@ class MissionResult(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    session_id: str | None = None
     event: Event
     phase: Literal["task", "review"] = "task"
     mode: Literal["hint", "help", "real"] = "hint"
+
     kiosk: Kiosk | None = None
+    kiosk_name: str | None = None
+
     screen: str = Field(default="", max_length=100)
-    visible_buttons: list[Button] = Field(default_factory=list, max_length=80)
-    all_menu_names: list[str] = Field(default_factory=list, max_length=150)
-    cart: list[str | dict] = Field(default_factory=list, max_length=40)
+    screen_title: str | None = None
+
+    visible_buttons: list[Button] = Field(
+        default_factory=list,
+        max_length=80
+    )
+
+    all_menu_names: list[str] = Field(
+        default_factory=list,
+        max_length=150
+    )
+
+    cart: list[str | dict] = Field(
+        default_factory=list,
+        max_length=40
+    )
+
+    cart_total: int | None = None
+    place: str | None = None
+    current_tab: str | None = None
+    pending_item: dict | str | None = None
+
     goal: str = Field(default="", max_length=500)
     hint_level: HintLevel = 1
+
     seconds_idle: int | None = Field(default=None, ge=0)
-    user_said: str | None = Field(default=None, max_length=1500)
-    audio: str | None = Field(default=None, max_length=MAX_BASE64_CHARS + 200)
-    audio_mime: str | None = Field(default=None, max_length=120)
-    english_caption: bool = False
-    stuck_again: bool = False
-    session_log: SessionLog | None = None
-    result: MissionResult | None = None
+    reset_after_sec: int | None = Field(default=None, ge=0)
+
+    wrong_press: dict | None = None
     next_step: dict | None = None
     popup: dict | None = None
     selection: dict | None = None
+
+    user_said: str | None = Field(
+        default=None,
+        max_length=1500
+    )
+
+    audio: str | None = Field(
+        default=None,
+        max_length=MAX_BASE64_CHARS + 200
+    )
+
+    audio_mime: str | None = Field(
+        default=None,
+        max_length=120
+    )
+
+    english_caption: bool = False
+    stuck_again: bool = False
+
+    session_log: SessionLog | None = None
+    result: MissionResult | None = None
 
 
 class ChatReply(BaseModel):
