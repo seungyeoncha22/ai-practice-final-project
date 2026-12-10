@@ -1,5 +1,11 @@
-﻿.env
+# API keys and environment variables
+.env
+.env.*
+!.env.example
 *.env
+
+# Python
+
 __pycache__/
 *.pyc
 .venv/

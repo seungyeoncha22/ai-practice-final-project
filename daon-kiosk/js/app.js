@@ -88,7 +88,7 @@ function pickBySpeech(text) {
 function startSession() {
   app.engine?.stop();
   const data = app.data[app.pick.kiosk];
-  app.hint = 1; app.phase = 'task'; panel.showAfter([]); panel.setUser('');
+  app.hint = 1; app.phase = 'task'; app.lastLog = null; panel.showAfter([]); panel.setUser('');
   panel.setMission(`${data.emoji} ${data.name}`, app.pick.mode, app.pick.mission.goal);
   app.engine = createKiosk(app.kioskEl, data, {
     mode: app.pick.mode, mission: app.pick.mission,
@@ -135,7 +135,10 @@ async function sendEvent(event, extra = {}, { force = false } = {}) {
   if (app.busy && event === 'idle') return;
 
   const snap = app.engine ? app.engine.snapshot() : {};
-  const payload = { session_id: app.sessionId, event, phase: app.phase, hint_level: app.hint, user_said: null, audio: null, ...snap, ...extra };
+  const payload = {
+    session_id: app.sessionId, event, phase: app.phase, hint_level: app.hint,
+    english_caption: CONFIG.SHOW_ENGLISH, user_said: null, audio: null, ...snap, ...extra,
+  };
   if (event === 'launcher_speech') payload.screen = 'launcher';
   const seq = ++app.seq;
   app.samples[event] = { ...payload, audio: payload.audio ? '<base64 생략>' : null };
@@ -149,7 +152,17 @@ async function sendEvent(event, extra = {}, { force = false } = {}) {
   app.shown = seq;
 
   if (res.user_text) panel.setUser(res.user_text);
-  if (event === 'launcher_speech') { pickBySpeech(res.user_text || payload.user_said); return; }
+  if (event === 'launcher_speech') {
+    if (res.user_text) {
+      panel.setStatus('idle');
+      pickBySpeech(res.user_text);
+    } else if (res.text) {
+      panel.say(res.text, { audio: res.audio, text_en: res.text_en });
+    } else {
+      panel.setStatus('idle');
+    }
+    return;
+  }
   if (typeof res.hint_level === 'number') app.hint = Math.max(1, Math.min(3, res.hint_level));
   for (const a of res.actions || []) if (a.type === 'highlight') app.engine?.highlight(a.id);
   if (res.text) panel.say(res.text, { audio: res.audio, text_en: res.text_en });
@@ -181,7 +194,10 @@ function handleSpeech({ text, audio, audio_mime }) {
     return;
   }
   app.engine.activity();
-  sendEvent('user_speech', { user_said: text || null, audio: audio || null, audio_mime: audio_mime || null });
+  const review = app.phase === 'review' && app.lastLog ? { session_log: app.lastLog } : {};
+  sendEvent('user_speech', {
+    user_said: text || null, audio: audio || null, audio_mime: audio_mime || null, ...review,
+  });
 }
 
 // ============================================================ 디버그 패널 (?debug=1): 상태 JSON 확인·복사
