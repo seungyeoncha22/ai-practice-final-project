@@ -259,17 +259,16 @@ def actions_for(request: ChatRequest, said: str) -> dict:
                 "highlight_button", "Highlight one visible enabled button without pressing it.",
                 {"id": {"type": "string", "enum": visible_ids}},
             )
-        if request.event == "user_speech":
-            tools["pause_timer"] = function_tool(
-                "pause_timer", "Ask for a temporary pause during this help-mode voice turn.", {},
-            )
+        
             if request.stuck_again and level < 3:
                 tools["set_hint_level"] = function_tool(
                     "set_hint_level", "Raise the next turn's hint level by one.",
                     {"n": {"type": "integer", "enum": [level + 1]}},
                 )
-    mission_completed = request.event == "goal_done" and (
-        request.result is None or request.result.ok
+    mission_completed = (
+        request.event == "goal_done"
+        and request.result is not None
+        and request.result.ok
     )
     if mission_completed or (request.event == "session_log" and said):
         tools["end_session"] = function_tool(
