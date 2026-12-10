@@ -20,6 +20,7 @@ const app = {
   sessionId: Math.random().toString(36).slice(2),
   pick: { kiosk: null, mode: null, mission: null },
   data: {}, engine: null, hint: 1, phase: 'task', seq: 0, shown: 0, busy: false,
+  history: [], asked: 0, errorCode: null, sttBroken: false,
   samples: {}, lastReq: null, lastRes: null, usingMock: CONFIG.MOCK === 'always',
 };
 
@@ -81,20 +82,21 @@ function pickBySpeech(text) {
     const l = LEVELS.find((x) => x.words.test(t));
     if (l) return chooseMission(app.data[app.pick.kiosk].missions.find((m) => m.level === l.id));
   }
-  panel.say('잘 못 알아들었어요. 화면의 큰 버튼을 눌러도 돼요.');
+  // 고르는 말이 아니면 다온이에게 물어본다
+  sendEvent('launcher_chat', { user_said: t });
 }
 
 // ============================================================ 연습 시작
 function startSession() {
   app.engine?.stop();
   const data = app.data[app.pick.kiosk];
-  app.hint = 1; app.phase = 'task'; app.lastLog = null; panel.showAfter([]); panel.setUser('');
+  app.hint = 1; app.phase = 'task'; app.lastLog = null; app.history = []; app.asked = 0; panel.showAfter([]); panel.setUser('');
   panel.setMission(`${data.emoji} ${data.name}`, app.pick.mode, app.pick.mission.goal);
   app.engine = createKiosk(app.kioskEl, data, {
     mode: app.pick.mode, mission: app.pick.mission,
     hooks: {
       onEvent: (event, extra) => sendEvent(event, extra),
-      onScreen: () => { app.hint = 1; },
+      onScreen: () => { app.hint = 1; app.asked = 0; },
       onFinish: (log) => finishSession(log),
     },
   });
@@ -122,7 +124,7 @@ function finishSession(log) {
 
 // ============================================================ 다온이(서버)에게 보내기
 function shouldSend(event) {
-  if (event === 'launcher_speech') return true;
+  if (event === 'launcher_speech' || event === 'launcher_chat') return true;
   if (app.pick.mode === 'help') return true;
   // 실전 모드: 진행 중에는 말하지 않고, 끝난 뒤 돌아보기만
   return event === 'session_log' || (event === 'user_speech' && app.phase === 'review');
@@ -132,24 +134,32 @@ async function sendEvent(event, extra = {}, { force = false } = {}) {
   if (!force && !shouldSend(event)) return;
   if (event === 'session_start' && app.pick.mode === 'real') { panel.say('실전 모드예요. 이번엔 혼자 해 보세요. 다 끝나면 같이 돌아봐요.'); return; }
   // 사용자 말에 대한 답을 기다리는 중이면 30초 힌트는 건너뜀
-  if (app.busy && event === 'idle') return;
+  if ((app.busy || panel.state === 'listening') && event === 'idle') return;
+  const isSpeech = ['user_speech', 'launcher_speech', 'launcher_chat'].includes(event);
 
   const snap = app.engine ? app.engine.snapshot() : {};
   const payload = {
     session_id: app.sessionId, event, phase: app.phase, hint_level: app.hint,
-    english_caption: CONFIG.SHOW_ENGLISH, user_said: null, audio: null, ...snap, ...extra,
+    english_caption: CONFIG.SHOW_ENGLISH, user_said: null, audio: null, history: app.history.slice(-8),
+    // 같은 화면에서 두 번째 질문부터는 더 구체적인 도움을 청하는 것으로 본다
+    stuck_again: event === 'user_speech' && app.asked > 0, ...snap, ...extra,
   };
-  if (event === 'launcher_speech') payload.screen = 'launcher';
+  if (event === 'user_speech') app.asked += 1;
+  if (event.startsWith('launcher_')) payload.screen = 'launcher';
   const seq = ++app.seq;
   app.samples[event] = { ...payload, audio: payload.audio ? '<base64 생략>' : null };
   app.lastReq = payload; renderDebug();
 
-  if (event === 'user_speech' || event === 'launcher_speech') { app.busy = true; panel.thinking(); }
+  const engine = app.engine;
+  if (isSpeech) { app.busy = true; panel.thinking(); }
   let res;
-  try { res = await callServer(payload); } finally { if (event === 'user_speech' || event === 'launcher_speech') app.busy = false; }
+  try { res = await callServer(payload); } finally { if (isSpeech) app.busy = false; }
   app.lastRes = { ...res, audio: res.audio ? '<base64 생략>' : null }; renderDebug();
-  if (seq < app.shown) return; // 더 최근 응답이 이미 나옴
-  app.shown = seq;
+  if (app.engine !== engine) { if (isSpeech && panel.state === 'thinking') panel.setStatus('idle'); return; } // 그 사이 다른 연습으로 넘어감
+  const isEnd = event === 'goal_done' || event === 'session_log';
+  if (!isSpeech && !isEnd && (seq < app.shown || app.busy || panel.state === 'listening')) return; // 말하는 중이거나 답을 기다리는 중이면 끼어들지 않음
+  app.shown = Math.max(app.shown, seq);
+  noteError(res);
 
   if (res.user_text) panel.setUser(res.user_text);
   if (event === 'launcher_speech') {
@@ -163,24 +173,45 @@ async function sendEvent(event, extra = {}, { force = false } = {}) {
     }
     return;
   }
-  if (typeof res.hint_level === 'number') app.hint = Math.max(1, Math.min(3, res.hint_level));
+  if (isSpeech && res.user_text && res.text && !res.error_code) {
+    app.history.push({ role: 'user', text: res.user_text.slice(0, 500) }, { role: 'assistant', text: res.text.slice(0, 500) });
+    app.history = app.history.slice(-8);
+  }
+  if (event !== 'launcher_chat' && typeof res.hint_level === 'number') app.hint = Math.max(1, Math.min(3, res.hint_level));
   for (const a of res.actions || []) if (a.type === 'highlight') app.engine?.highlight(a.id);
   if (res.text) panel.say(res.text, { audio: res.audio, text_en: res.text_en });
   else panel.setStatus('idle');
 }
 
+// 실패 원인을 작은 글씨로 보여 주고, 서버 음성 인식이 안 되면 크롬 음성 인식으로 바꾼다.
+function noteError(res) {
+  app.errorCode = res.error_code || null;
+  if (app.errorCode?.startsWith('stt:')) app.sttBroken = true;
+  panel.useBrowserSTT = app.usingMock || app.sttBroken || app.errorCode === 'offline';
+  const why = {
+    offline: '서버에 연결할 수 없음 (server.py가 켜져 있는지 확인)',
+    no_api_key: 'OpenAI API 키가 없음 (.env 확인)',
+    invalid_api_key: 'OpenAI API 키가 잘못됨 (.env 확인)',
+    insufficient_quota: 'OpenAI 크레딧 부족 (결제·잔액 확인)',
+    model_not_found: '이 키로는 쓸 수 없는 모델 (.env 확인)',
+    timeout_or_network: 'OpenAI 응답이 늦음 (인터넷 확인)',
+  };
+  const key = app.errorCode?.split(':').pop();
+  panel.setNotice(key ? `⚠ ${why[key] || `서버 오류: ${app.errorCode}`}` : '');
+}
+
 async function callServer(payload) {
   if (!app.usingMock) {
     try {
-      const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), CONFIG.TIMEOUT_MS);
-      const r = await fetch(CONFIG.SERVER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl.signal });
-      clearTimeout(t);
+      const r = await fetch(CONFIG.SERVER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: AbortSignal.timeout(CONFIG.TIMEOUT_MS) });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return await r.json();
     } catch (e) {
       console.warn('서버 연결 실패:', e.message);
-      if (CONFIG.MOCK === 'never') return { text: '지금 다온이와 연결이 안 돼요. 잠시 후 다시 해 주세요.', actions: [] };
-      app.usingMock = true; panel.useBrowserSTT = true; renderDebug();
+      if (CONFIG.MOCK === 'never') return { text: '지금 다온이와 연결이 안 돼요. 잠시 후 다시 해 주세요.', actions: [], error_code: 'offline' };
+      // 이번 한 번만 가짜 응답을 쓰고, 다음에는 다시 서버를 부른다
+      if (payload.audio) return { text: '방금 말씀을 못 들었어요. 한 번 더 말씀해 주세요.', actions: [], error_code: 'offline' };
+      return { ...mockReply(payload), error_code: 'offline' };
     }
   }
   return mockReply(payload);
@@ -213,6 +244,9 @@ function renderDebug() {
 document.getElementById('dbg-copy').onclick = () => navigator.clipboard.writeText(JSON.stringify(app.samples, null, 2));
 document.getElementById('dbg-idle').onclick = () => app.engine && (app.engine.idle = (app.engine.data.idle_hint_sec || 30) - 2);
 document.getElementById('dbg-reset').onclick = () => app.engine && (app.engine.idle = (app.engine.data.reset_sec || 60) - 2);
+
+// 듣는 중이거나 답을 기다리는 동안에는 60초 초기화 타이머를 멈춰 둔다
+setInterval(() => { if (panel.state === 'listening' || app.busy) app.engine?.activity(); }, 1000);
 
 window.daon = app; // 시험용
 renderDebug();

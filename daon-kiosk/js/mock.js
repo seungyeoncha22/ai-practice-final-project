@@ -72,6 +72,9 @@ export function mockReply(p) {
     case 'launcher_speech':
       return say('', { user_text: p.user_said || '' });
 
+    case 'launcher_chat':
+      return say('카페, 햄버거 가게, 기차표 중에서 골라 연습할 수 있어요. 화면의 큰 버튼을 눌러도 돼요.');
+
     default:
       return say('');
   }

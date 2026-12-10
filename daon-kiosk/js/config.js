@@ -11,5 +11,5 @@ export const CONFIG = {
   // 상태 JSON 확인·복사 패널
   DEBUG: q.get('debug') === '1',
   // 서버 응답 대기 시간
-  TIMEOUT_MS: 25000,
+  TIMEOUT_MS: 60000,
 };
