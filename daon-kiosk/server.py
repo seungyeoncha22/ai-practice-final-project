@@ -76,11 +76,25 @@ class StuckPoint(BaseModel):
 
 class SessionLog(BaseModel):
     kiosk: Kiosk | None = None
+    mode: str | None = None
+
     mission: str = Field(max_length=500)
     result: str = Field(max_length=80)
+
+    mismatches: list[str] = Field(default_factory=list)
+
     total_sec: int = Field(ge=0)
     timeout_resets: int = Field(ge=0)
-    stuck_points: list[StuckPoint] = Field(default_factory=list, max_length=30)
+
+    wrong_presses: int = Field(default=0, ge=0)
+    presses: int = Field(default=0, ge=0)
+
+    stuck_points: list[StuckPoint] = Field(
+        default_factory=list,
+        max_length=30
+    )
+
+    order: dict | None = None
 
 
 class MissionResult(BaseModel):
