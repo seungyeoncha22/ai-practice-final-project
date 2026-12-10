@@ -170,20 +170,76 @@ async function sendEvent(event, extra = {}, { force = false } = {}) {
 }
 
 async function callServer(payload) {
-  if (!app.usingMock) {
-    try {
-      const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), CONFIG.TIMEOUT_MS);
-      const r = await fetch(CONFIG.SERVER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl.signal });
-      clearTimeout(t);
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return await r.json();
-    } catch (e) {
-      console.warn('서버 연결 실패:', e.message);
-      if (CONFIG.MOCK === 'never') return { text: '지금 다온이와 연결이 안 돼요. 잠시 후 다시 해 주세요.', actions: [] };
-      app.usingMock = true; panel.useBrowserSTT = true; renderDebug();
-    }
+
+  if (app.usingMock) {
+    return mockReply(payload);
   }
-  return mockReply(payload);
+
+  const ctrl = new AbortController();
+
+  const timer = setTimeout(
+    () => ctrl.abort(),
+    CONFIG.TIMEOUT_MS
+  );
+
+  try {
+    const response = await fetch(CONFIG.SERVER_URL, {
+      method: 'POST',
+
+      headers: {
+        'Content-Type': 'application/json'
+      },
+
+      body: JSON.stringify(payload),
+
+      signal: ctrl.signal
+    });
+
+    if (!response.ok) {
+
+      const errorBody = await response.text();
+
+      throw new Error(
+        `HTTP ${response.status}: ${errorBody}`
+      );
+    }
+
+    const result = await response.json();
+
+    console.log('다온이 서버 응답:', {
+      ...result,
+      audio: result.audio ? '[audio]' : null
+    });
+
+    return result;
+
+  } catch (error) {
+
+    const message =
+      error.name === 'AbortError'
+        ? '서버 응답 시간 초과'
+        : error.message;
+
+    console.error('다온이 서버 오류:', message);
+
+    if (CONFIG.MOCK === 'never') {
+      return {
+        text: '다온이와 연결하지 못했어요. 다시 시도해 주세요.',
+        audio: null,
+        actions: [],
+        error: message
+      };
+    }
+
+    app.usingMock = true;
+    panel.useBrowserSTT = true;
+    renderDebug();
+
+    return mockReply(payload);
+
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function handleSpeech({ text, audio, audio_mime }) {
