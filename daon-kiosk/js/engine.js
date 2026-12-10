@@ -207,14 +207,113 @@ class BaseKiosk {
     };
   }
   v_pay_easy() {
-    return { title: '휴대폰 결제 앱의 QR 코드를 아래에 대 주세요',
-      body: h('div', { class: 'deadend' }, h('div', { class: 'qr' }, '▦▦▦'), h('p', {}, '간편결제 앱이 필요해요')),
-      foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go('pay_method'))) };
+
+  const scanQR = () => {
+    if (this.screen !== 'pay_easy') return;
+
+    this.activity();
+
+    this.screen = 'paying';
+    this.render();
+
+    setTimeout(() => {
+      if (this.screen === 'paying') {
+        this.go('receipt');
+      }
+    }, 1500);
+  };
+
+  return {
+
+    title: '휴대폰 결제 앱의 QR 코드를 스캐너에 대 주세요',
+
+    body: h(
+      'div',
+      { class: 'card-area' },
+
+      this.btn(
+        'easy_scan',
+        'QR 코드 스캔하기',
+        {
+          cls: 'kb-slot',
+          emoji: '▦',
+          sub: '연습용 QR 코드를 인식해 주세요',
+          onClick: scanQR
+        }
+      ),
+
+      h(
+        'div',
+        { class: 'deadend' },
+        h('div', { class: 'qr' }, '▦▦▦'),
+        h('p', {}, '연습용 휴대폰 결제 화면입니다.')
+      )
+    ),
+
+    foot: h(
+      'div',
+      { class: 'foot-row' },
+      this.homeButton(),
+      this.backButton(() => this.go('pay_method'))
+      )
+    };
   }
+  
   v_pay_gift() {
-    return { title: '기프티콘 바코드를 아래 스캐너에 대 주세요',
-      body: h('div', { class: 'deadend' }, h('div', { class: 'qr' }, '|||| ||| ||||'), h('p', {}, '연습용이에요. 실제 기프티콘 번호는 말하지 마세요.')),
-      foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go('pay_method'))) };
+
+  const scanGift = () => {
+    if (this.screen !== 'pay_gift') return;
+
+    this.activity();
+
+    this.screen = 'paying';
+    this.render();
+
+    setTimeout(() => {
+      if (this.screen === 'paying') {
+        this.go('receipt');
+      }
+    }, 1500);
+  };
+
+  return {
+
+    title: '기프티콘 바코드를 스캐너에 대 주세요',
+
+    body: h(
+      'div',
+      { class: 'card-area' },
+
+      this.btn(
+        'gift_scan',
+        '바코드 스캔하기',
+        {
+          cls: 'kb-slot',
+          emoji: '▥',
+          sub: '연습용 바코드를 인식해 주세요',
+          onClick: scanGift
+        }
+      ),
+
+      h(
+        'div',
+        { class: 'deadend' },
+        h('div', { class: 'qr' }, '|||| ||| ||||'),
+        h(
+          'p',
+          {},
+          '연습용 기프티콘입니다. 실제 번호는 입력하지 마세요.'
+        )
+      )
+    ),
+
+    foot: h(
+      'div',
+      { class: 'foot-row' },
+      this.homeButton(),
+      this.backButton(() => this.go('pay_method'))
+      )
+    };
   }
   v_card() {
     const insert = () => {
@@ -245,7 +344,33 @@ class BaseKiosk {
     return { title: '카드를 화살표 방향으로 꽂아 주세요', body: h('div', { class: 'card-area' }, slot, card),
       foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go('pay_method'))) };
   }
-  v_paying() { return { title: '결제 중입니다', body: h('div', { class: 'deadend' }, h('div', { class: 'spin' }), h('p', {}, '카드를 빼지 마세요')) }; }
+
+  v_paying() {
+
+  const messages = {
+    card: '카드를 빼지 마세요.',
+    transit: '결제가 끝날 때까지 기다려 주세요.',
+    easy: 'QR 코드 결제를 처리하고 있어요.',
+    gift: '기프티콘 바코드를 확인하고 있어요.'
+  };
+
+  return {
+    title: '결제 중입니다',
+
+    body: h(
+      'div',
+      { class: 'deadend' },
+      h('div', { class: 'spin' }),
+      h(
+        'p',
+        {},
+        messages[this.payMethod] ||
+        '잠시만 기다려 주세요.'
+        )
+      )
+    };
+  }
+  
   v_receipt() {
     return { title: '영수증을 출력하시겠어요?',
       body: h('div', { class: 'grid-2' },
@@ -647,7 +772,7 @@ export class OrderKiosk extends BaseKiosk {
     return {
       point: { id: 'point_skip', why: '적립은 안 해도 됨' }, point_phone: { id: 'back', why: '적립은 안 해도 됨' },
       point_barcode: { id: 'back', why: '적립은 안 해도 됨' }, pay_method: { id: 'pay_card', why: '카드 결제' },
-      pay_easy: { id: 'back', why: '카드 결제로' }, pay_gift: { id: 'back', why: '카드 결제로' },
+      pay_easy: {id: 'easy_scan', why: '연습용 QR 코드를 스캔하기'}, pay_gift: {id: 'gift_scan', why: '연습용 기프티콘 바코드를 스캔하기'},
       card: this.cardPicked ? { id: 'card_slot', why: '카드 꽂기' } : { id: 'card', why: '카드 집기' },
       receipt: { id: 'receipt_no', why: '둘 다 괜찮음' },
     }[s] || null;
@@ -964,6 +1089,8 @@ export class TrainKiosk extends BaseKiosk {
       }
       case 'confirm': return { id: 'confirm_pay', why: '내용이 미션과 같음' };
       case 'pay_method': return { id: 'pay_card', why: '카드 결제' };
+      case 'pay_easy': return {id: 'easy_scan', why: '연습용 QR 코드를 스캔하기'};
+      case 'pay_gift': return {id: 'gift_scan', why: '연습용 기프티콘 바코드를 스캔하기'};
       case 'card': return this.cardPicked ? { id: 'card_slot', why: '카드 꽂기' } : { id: 'card', why: '카드 집기' };
       case 'receipt': return { id: 'receipt_no', why: '둘 다 괜찮음' };
       default: return null;
