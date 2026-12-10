@@ -2,11 +2,11 @@ const q = new URLSearchParams(location.search);
 
 export const CONFIG = {
 
-  SERVER_URL:
-    q.get('server') ||
-    (location.port === '5500'
-      ? 'http://127.0.0.1:8000/chat'
-      : '/chat'),
+  SERVER_URL: q.get('server') || (
+  window.location.port === '5500'
+    ? 'http://127.0.0.1:8000/chat'
+    : '/chat'
+),
 
   MOCK:
     q.get('mock') === '1'
