@@ -3,11 +3,11 @@
 import { CONFIG } from './config.js';
 
 const STATUS = {
-  idle: '🎤 말하기',
-  listening: '🔴 듣고 있어요. 편하게 말씀하세요',
-  thinking: '⏳ 생각 중이에요',
-  speaking: '🔊 말하는 중',
-  off: '🎤 지금은 혼자 해 보세요',
+  idle: ['🎤', '말하기'],
+  listening: ['👂', '듣고 있어요'],
+  thinking: ['💭', '생각하고 있어요'],
+  speaking: ['🔊', '말하고 있어요'],
+  off: ['🤫', '지금은 혼자 해 보세요'],
 };
 
 export class Panel {
@@ -27,7 +27,9 @@ export class Panel {
   setStatus(s) {
     this.state = s;
     const b = this.$('mic');
-    b.textContent = this.enabled ? STATUS[s] : STATUS.off;
+    const [icon, label] = this.enabled ? STATUS[s] : STATUS.off;
+    b.innerHTML = `<span class="mic-icon">${icon}</span><span>${label}</span>`;
+    document.querySelector('.right').dataset.state = this.enabled ? s : 'off';
     b.dataset.state = this.enabled ? s : 'off';
     b.disabled = !this.enabled || s === 'thinking';
   }
@@ -37,11 +39,35 @@ export class Panel {
   setMission(kiosk, mode, goal) {
     this.$('mission').hidden = !goal;
     this.$('mission-kiosk').textContent = kiosk || '';
-    this.$('mission-mode').textContent = mode === 'help' ? '도움 모드' : mode === 'real' ? '실전 모드' : '';
+    this.$('mission-mode').textContent = mode === 'help' ? '다온이와 함께' : mode === 'real' ? '혼자 해 보기' : '';
     this.$('mission-mode').dataset.mode = mode || '';
     this.$('mission-goal').textContent = goal || '';
   }
-  clear() { this.stopAudio(); this.$('caption').textContent = ''; this.$('caption-en').textContent = ''; this.last = null; }
+  // 지나간 안내를 지운다 (다시 듣기는 남겨 둔다)
+  clear() {
+    this.stopAudio(); this.token = (this.token || 0) + 1;
+    this.$('caption').textContent = ''; this.$('caption-en').textContent = ''; this.setUser('');
+    if (this.state === 'speaking') this.setStatus('idle');
+  }
+  setHint(t) { this.$('caption').dataset.hint = t; }
+  // 지금 어느 단계인지 (메뉴 고르기 → 주문 확인 → 결제하기)
+  setStages(names, now) {
+    const box = this.$('stages'); box.hidden = !names;
+    box.replaceChildren(...(names || []).map((name, i) => {
+      const e = document.createElement('span');
+      e.className = i < now ? 'is-done' : i === now ? 'is-now' : '';
+      e.textContent = `${i < now ? '✓' : i + 1} ${name}`;
+      return e;
+    }));
+  }
+  // 음성을 준비하는 동안 글자부터 보여 준다
+  show(text) {
+    this.stopAudio(); this.cancelListening();
+    this.$('caption').textContent = text; this.$('caption-en').textContent = '';
+    this.setStatus('idle');
+    this.token = (this.token || 0) + 1;
+    return this.token;
+  }
 
   // 글자와 음성을 항상 같이 낸다. 서버가 음성(mp3 base64)을 주면 그걸, 없으면 브라우저 음성으로 읽는다.
   say(text, { audio, text_en } = {}) {
@@ -169,5 +195,6 @@ export class Panel {
     const box = this.$('after'); box.replaceChildren();
     for (const [label, fn] of buttons) { const b = document.createElement('button'); b.className = 'after-btn'; b.textContent = label; b.onclick = fn; box.append(b); }
     box.hidden = !buttons.length;
+    document.querySelector('.right').classList.toggle('is-after', buttons.length > 0);
   }
 }

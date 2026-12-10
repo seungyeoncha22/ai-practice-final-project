@@ -3,6 +3,7 @@ import { CONFIG } from './config.js';
 import { createKiosk } from './engine.js';
 import { mockReply } from './mock.js';
 import { Panel } from './panel.js';
+import { beep, kioskVoice } from './sound.js';
 
 const KIOSKS = [
   { id: 'cafe', label: '카페', emoji: '☕', words: /카페|커피|라떼|음료/ },
@@ -10,8 +11,8 @@ const KIOSKS = [
   { id: 'train', label: '기차표', emoji: '🚆', words: /기차|열차|표|ktx|철도|역/i },
 ];
 const MODES = [
-  { id: 'help', label: '도움 모드', sub: '막히면 다온이가 도와드려요', words: /도움|도와|연습|힌트/ },
-  { id: 'real', label: '실전 모드', sub: '혼자 해 보고, 끝나면 같이 돌아봐요', words: /실전|혼자|진짜/ },
+  { id: 'help', label: '다온이와 함께', sub: '막히면 다온이가 도와드려요', words: /도움|도와|함께|같이|다온|힌트/ },
+  { id: 'real', label: '혼자 해 보기', sub: '혼자 해 보고, 끝나면 같이 돌아봐요', words: /실전|혼자|진짜/ },
 ];
 const LEVELS = [{ id: '쉬움', words: /쉬|쉽|처음/ }, { id: '보통', words: /보통|중간/ }, { id: '어려움', words: /어려|어렵|힘든/ }];
 // 고르는 말이 아니라 묻는 말일 수 있으면 다온이가 판단한다 ("보통 밑에 뭐라고 적혀 있어?")
@@ -37,6 +38,7 @@ panel.onListenStart = () => app.engine?.activity(); // 다온이에게 말하면
 // ============================================================ 시작 화면
 function launcher(step) {
   app.step = step;
+  panel.setHint(''); panel.setStages(null);
   const el = document.createElement('div');
   el.className = 'launcher';
   const title = document.createElement('h1');
@@ -45,21 +47,21 @@ function launcher(step) {
   const card = (label, sub, emoji, onClick, id) => {
     cards.push({ id, label, detail: sub || null });
     const b = document.createElement('button'); b.className = 'launch-card'; b.dataset.btn = id;
-    b.innerHTML = `<span class="lc-emoji">${emoji || ''}</span><span class="lc-label">${label}</span>${sub ? `<span class="lc-sub">${sub}</span>` : ''}`;
+    b.innerHTML = `<span class="lc-emoji">${emoji || ''}</span><span class="lc-label">${label}</span>`;
     b.onclick = onClick; return b;
   };
   if (step === 'kiosk') {
     title.textContent = '어떤 키오스크를 연습할까요?';
     KIOSKS.forEach((k) => grid.append(card(k.label, null, k.emoji, () => chooseKiosk(k.id), `pick_${k.id}`)));
-    panel.say('안녕하세요, 다온이에요. 오늘은 어떤 가게에서 연습해 볼까요? 카페, 햄버거 가게, 기차표 중에 골라 주세요.');
+    speak('안녕하세요, 다온이에요. 오늘은 어떤 가게에서 연습해 볼까요? 카페, 햄버거 가게, 기차표 중에 골라 주세요.');
   } else if (step === 'mode') {
     title.textContent = '어떻게 연습할까요?';
     MODES.forEach((m) => grid.append(card(m.label, m.sub, m.id === 'help' ? '🙋' : '💪', () => chooseMode(m.id), `pick_${m.id}`)));
-    panel.say('도움 모드는 막히면 제가 도와드리고, 실전 모드는 혼자 해 보는 거예요. 어떤 걸로 할까요?');
+    speak('다온이와 함께 하면 막힐 때 제가 도와드려요. 혼자 해 보기는 실제처럼 혼자 하고, 끝나면 같이 돌아봐요. 어떤 걸로 할까요?');
   } else {
-    title.textContent = '어떤 주문을 해 볼까요?';
+    title.textContent = '얼마나 어렵게 해 볼까요?';
     app.data[app.pick.kiosk].missions.forEach((m) => grid.append(card(m.level, m.goal, { 쉬움: '🌱', 보통: '🌿', 어려움: '🌳' }[m.level], () => chooseMission(m), `pick_${m.level}`)));
-    panel.say('쉬움, 보통, 어려움 중에 골라 주세요.');
+    speak('쉬움, 보통, 어려움 중에 골라 주세요.');
   }
   el.append(title, grid);
   const where = cards.length === 2 ? ['위쪽', '아래쪽'] : ['위쪽', '가운데', '아래쪽'];
@@ -77,7 +79,31 @@ async function loadData(id) {
 }
 async function chooseKiosk(id) { app.pick.kiosk = id; await loadData(id); launcher('mode'); }
 function chooseMode(id) { app.pick.mode = id; launcher('mission'); }
-function chooseMission(m) { app.pick.mission = m; startSession(); }
+function chooseMission(m) { app.pick.mission = m; briefing(); }
+
+// 시작하기 전에 무엇을 할지 크게 보여 주고 읽어 준다
+function briefing() {
+  const data = app.data[app.pick.kiosk]; const m = app.pick.mission;
+  app.step = 'brief';
+  const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+  const el = make('div', 'launcher brief');
+  const title = make('h1', '', data.type === 'train' ? '이렇게 표를 사 볼게요' : '이렇게 주문해 볼게요');
+  const list = make('div', 'brief-list');
+  for (const [emoji, text] of m.brief) {
+    const row = make('div', 'brief-row'); row.append(make('span', 'brief-emoji', emoji), make('span', '', text)); list.append(row);
+  }
+  const read = () => speak(`${title.textContent}. ${m.goal}. 준비되셨으면 시작하기를 눌러 주세요.`);
+  const button = (id, cls, text, fn) => { const b = make('button', cls, text); b.dataset.btn = id; b.onclick = fn; return b; };
+  const sub = make('div', 'brief-sub');
+  sub.append(button('brief_back', 'brief-btn', '다른 것 고르기', () => launcher('mission')), button('brief_replay', 'brief-btn', '다시 듣기', read));
+  el.append(title, list, button('brief_start', 'brief-start', '시작하기', startSession), sub);
+  app.launch = { title: title.textContent, cards: [
+    { id: 'brief_start', label: '시작하기', detail: m.goal, position: '아래쪽' },
+    { id: 'brief_replay', label: '다시 듣기', detail: null, position: '아래쪽 오른쪽' },
+    { id: 'brief_back', label: '다른 것 고르기', detail: null, position: '아래쪽 왼쪽' }] };
+  app.kioskEl.replaceChildren(el);
+  read();
+}
 
 // 시작 화면에서 말로 고르기 ("햄버거", "실전", "쉬운 거")
 function pickBySpeech(text) {
@@ -89,8 +115,39 @@ function pickBySpeech(text) {
     const l = LEVELS.find((x) => x.words.test(t));
     if (l) return chooseMission(app.data[app.pick.kiosk].missions.find((m) => m.level === l.id));
   }
+  if (app.step === 'brief') {
+    const id = /다시|한\s?번 더/.test(t) ? 'brief_replay' : /다른|이전|뒤로/.test(t) ? 'brief_back' : /시작|네|응|좋아|할게|해\s?볼게|준비/.test(t) ? 'brief_start' : null;
+    if (id) { app.kioskEl.querySelector(`[data-btn=${id}]`).click(); return; }
+  }
   // 고르는 말이 아니면 다온이에게 물어본다
   sendEvent('launcher_chat', { user_said: t });
+}
+
+// 화면이 넘어가면 지나간 안내를 지운다. 말하는 중이거나 답을 기다리는 중이면 그대로 둔다.
+function clearOld() {
+  if (app.phase === 'task' && !['listening', 'thinking'].includes(panel.state)) panel.clear();
+}
+
+// 키오스크 안내 음성. 다온이가 말하는 중이면 끝난 뒤에, 아직 같은 화면일 때만 낸다.
+async function sayFromKiosk(text, screen) {
+  for (let i = 0; i < 25 && panel.state === 'speaking'; i += 1) await new Promise((r) => setTimeout(r, 200));
+  if (panel.state === 'idle' && app.engine?.screen === screen) kioskVoice(text);
+}
+
+// 정해진 안내 문장을 다온이 목소리로 읽는다. 한 번 만든 음성은 다시 쓴다.
+const voices = new Map();
+async function speak(text) {
+  if (app.usingMock || !navigator.userActivation?.hasBeenActive) { panel.say(text); return; }
+  const token = panel.show(text);
+  if (!voices.has(text)) {
+    try {
+      const r = await fetch(CONFIG.SERVER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: 'narrate', narration: text }), signal: AbortSignal.timeout(6000) });
+      const { audio } = await r.json();
+      if (audio) voices.set(text, audio);
+    } catch { /* 브라우저 음성으로 읽는다 */ }
+  }
+  if (panel.token === token && panel.state === 'idle') panel.say(text, { audio: voices.get(text) });
 }
 
 // ============================================================ 연습 시작
@@ -98,16 +155,26 @@ function startSession() {
   app.engine?.stop();
   const data = app.data[app.pick.kiosk];
   app.hint = 1; app.phase = 'task'; app.lastLog = null; app.history = []; app.asked = 0; panel.showAfter([]); panel.setUser('');
+  panel.setHint(app.pick.mode === 'help' ? '궁금하면 아래 말하기를 누르고 물어보세요' : '혼자 해 보세요. 끝나면 같이 돌아봐요');
   panel.setMission(`${data.emoji} ${data.name}`, app.pick.mode, app.pick.mission.goal);
   app.engine = createKiosk(app.kioskEl, data, {
     mode: app.pick.mode, mission: app.pick.mission,
     hooks: {
       onEvent: (event, extra) => sendEvent(event, extra),
       isHeld: () => panel.state === 'speaking',
-      onScreen: () => { app.hint = 1; app.asked = 0; },
+      onScreen: () => {
+        app.hint = 1; app.asked = 0;
+        panel.setStages(app.pick.mode === 'help' && app.engine ? app.engine.stages : null, app.engine?.stageOf());
+        clearOld();
+      },
+      onPopup: () => clearOld(),
+      onPress: (id) => { beep(); if (/^(tab_|page_|item_|banner)/.test(id)) clearOld(); },
+      onWarn: () => { if (!app.busy && panel.state !== 'listening') speak('10초 뒤에 처음 화면으로 돌아가요. 화면을 한 번 눌러 주세요.'); },
+      onVoice: (text, screen) => sayFromKiosk(text, screen),
       onFinish: (log) => finishSession(log),
     },
   });
+  app.step = 'run';
   app.engine.start();
   panel.setEnabled(app.pick.mode === 'help');
   sendEvent('session_start', {}, { force: true });
@@ -125,7 +192,7 @@ function finishSession(log) {
   }
   panel.showAfter([
     ['🔁 같은 연습 다시', () => startSession()],
-    ...(app.pick.mode === 'help' ? [['💪 실전 모드로 해 보기', () => { app.pick.mode = 'real'; startSession(); }]] : [['🙋 도움 모드로 연습', () => { app.pick.mode = 'help'; startSession(); }]]),
+    ...(app.pick.mode === 'help' ? [['💪 혼자 해 보기', () => { app.pick.mode = 'real'; startSession(); }]] : [['🙋 다온이와 함께 하기', () => { app.pick.mode = 'help'; startSession(); }]]),
     ['🏠 다른 연습 고르기', () => { app.engine?.stop(); app.engine = null; panel.setMission(); panel.showAfter([]); panel.setEnabled(true); launcher('kiosk'); }],
   ]);
 }
@@ -140,7 +207,7 @@ function shouldSend(event) {
 
 async function sendEvent(event, extra = {}, { force = false } = {}) {
   if (!force && !shouldSend(event)) return;
-  if (event === 'session_start' && app.pick.mode === 'real') { panel.say('실전 모드예요. 이번엔 혼자 해 보세요. 다 끝나면 같이 돌아봐요.'); return; }
+  if (event === 'session_start' && app.pick.mode === 'real') { speak('이번엔 혼자 해 보세요. 다 끝나면 같이 돌아봐요.'); return; }
   // 사용자 말에 대한 답을 기다리는 중이면 30초 힌트는 건너뜀
   if ((app.busy || panel.state === 'listening') && event === 'idle') return;
   const isSpeech = ['user_speech', 'launcher_speech', 'launcher_chat'].includes(event);
@@ -162,6 +229,7 @@ async function sendEvent(event, extra = {}, { force = false } = {}) {
   app.lastReq = payload; renderDebug();
 
   const engine = app.engine; const step = app.step;
+  const place = () => `${app.engine?.screen}/${app.engine?.popup?.text || ''}`; const at = place();
   if (isSpeech) { app.busy = true; panel.thinking(); }
   let res;
   try { res = await callServer(payload); } finally { if (isSpeech) app.busy = false; }
@@ -169,6 +237,7 @@ async function sendEvent(event, extra = {}, { force = false } = {}) {
   if (app.engine !== engine) { if (isSpeech && panel.state === 'thinking') panel.setStatus('idle'); return; } // 그 사이 다른 연습으로 넘어감
   const isEnd = event === 'goal_done' || event === 'session_log';
   if (!isSpeech && !isEnd && (seq < app.shown || app.busy || panel.state === 'listening')) return; // 말하는 중이거나 답을 기다리는 중이면 끼어들지 않음
+  if ((event === 'idle' || event === 'popup') && place() !== at) return; // 이미 다음 화면으로 넘어감
   app.shown = Math.max(app.shown, seq);
   noteError(res);
 

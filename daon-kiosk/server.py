@@ -59,7 +59,7 @@ Kiosk = Literal["cafe", "fastfood", "train"]
 HintLevel = Literal[1, 2, 3]
 Event = Literal["idle", "wrong_press", "user_speech", "popup", "timeout_reset",
                 "goal_done", "session_log", "select_kiosk", "session_start", "launcher_speech",
-                "launcher_chat"]
+                "launcher_chat", "narrate"]
 log = logging.getLogger(__name__)
 
 
@@ -111,6 +111,7 @@ class Turn(BaseModel):
 
 
 class ChatRequest(BaseModel):
+    narration: str | None = Field(default=None, max_length=300)
     session_id: str | None = None
     event: Event
     phase: Literal["task", "review"] = "task"
@@ -343,7 +344,7 @@ async def coach(client: AsyncOpenAI, request: ChatRequest, said: str) -> ChatRep
             context.pop(key, None)
         context["kiosk_state"] = "finished"
         context["review_buttons"] = [
-            "같은 연습 다시", "도움 모드로 연습" if request.mode == "real" else "실전 모드로 해 보기",
+            "같은 연습 다시", "다온이와 함께 하기" if request.mode == "real" else "혼자 해 보기",
             "다른 연습 고르기",
         ]
     # 이전 대화는 화면이 보내 준다. 서버에는 아무것도 저장하지 않는다.
@@ -456,10 +457,28 @@ async def with_audio(client: AsyncOpenAI | None, reply: ChatReply) -> ChatReply:
     return reply
 
 
+narrations: dict[str, ChatReply] = {}
+
+
+async def narrate(text: str) -> ChatReply:
+    """화면이 정한 안내 문장을 다온이 목소리로 바꾼다. 같은 문장은 다시 만들지 않는다."""
+    if text in narrations:
+        return narrations[text]
+    try:
+        reply = await with_audio(openai_client(), ChatReply(text=text, hint_level=1))
+    except HTTPException:
+        return ChatReply(text=text, hint_level=1)
+    if reply.audio and len(narrations) < 100:
+        narrations[text] = reply
+    return reply
+
+
 @app.post("/chat", response_model=ChatReply)
 @app.post("/api/chat", response_model=ChatReply)
 async def chat(request: ChatRequest):
     silent = ChatReply(hint_level=request.hint_level)
+    if request.event == "narrate":
+        return await narrate(request.narration or "")
     if request.phase == "review" and request.event == "user_speech":
         request = request.model_copy(update={"event": "session_log"})
     elif request.mode == "real" and request.event != "session_log":

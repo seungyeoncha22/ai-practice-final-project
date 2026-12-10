@@ -12,8 +12,8 @@ export function mockReply(p) {
   switch (p.event) {
     case 'session_start':
       return say(p.mode === 'help'
-        ? `오늘은 이렇게 해 볼 거예요. ${p.goal}. 화면 아무 곳이나 누르면 시작해요.`
-        : '실전 모드예요. 이번엔 혼자 해 보세요. 다 끝나면 같이 돌아봐요.');
+        ? `오늘은 이렇게 해 볼 거예요. ${p.goal}. 화면을 눌러 시작해 보세요.`
+        : '이번엔 혼자 해 보세요. 다 끝나면 같이 돌아봐요.');
 
     case 'idle': {
       const next = Math.min(3, level + 1);
@@ -49,7 +49,7 @@ export function mockReply(p) {
 
     case 'user_speech': {
       const t = (p.user_said || '').replace(/\s/g, '');
-      if (p.phase === 'review') return say('말씀해 주셔서 고마워요. 다음엔 도움 모드로 그 부분만 다시 연습해 봐요.');
+      if (p.phase === 'review') return say('말씀해 주셔서 고마워요. 다음엔 다온이와 함께 그 부분만 다시 연습해 봐요.');
       if (/세트/.test(t)) return say('세트는 버거에 감자튀김이랑 음료가 같이 나오는 거예요. 단품은 버거만 나와요.');
       if (/포장|테이크/.test(t)) return say('포장은 가지고 가는 거예요. 매장은 여기서 드시는 거고요.');
       if (/카드/.test(t)) return say('카드를 먼저 눌러서 집고, 카드 꽂는 곳을 누르면 돼요.');

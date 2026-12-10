@@ -6,18 +6,19 @@
   "theme": "cafe",
   "idle_hint_sec": 15,
   "reset_sec": 30,
-  "page_size": 8,
+  "page_size": 6,
   "place": {
+    "at": "cart",
     "question": "드시고 가시나요?",
     "choices": [
       {
         "id": "dine_in",
-        "label": "매장에서 먹기",
+        "label": "먹고가기",
         "add": 0
       },
       {
         "id": "takeout",
-        "label": "포장(가지고 가기)",
+        "label": "포장하기",
         "add": 0
       }
     ]
@@ -47,13 +48,13 @@
       "choices": [
         {
           "id": "hot",
-          "label": "따뜻하게(HOT)",
+          "label": "HOT",
           "add": 0,
           "default": true
         },
         {
           "id": "ice",
-          "label": "차갑게(ICE)",
+          "label": "ICE",
           "add": 0
         }
       ]
@@ -1116,6 +1117,7 @@
       "id": "cafe_easy",
       "level": "쉬움",
       "goal": "따뜻한 아메리카노 한 잔을 포장해 가세요",
+      "brief": [["☕", "따뜻한 아메리카노 1잔"], ["🛍️", "포장하기"]],
       "check": {
         "place": "takeout",
         "cart": [
@@ -1130,6 +1132,7 @@
       "id": "cafe_normal",
       "level": "보통",
       "goal": "차가운 고구마라떼 라지 한 잔, 당도 50%로 매장에서 드세요",
+      "brief": [["🍠", "차가운 고구마라떼 1잔"], ["🥤", "크기는 라지, 당도는 50%"], ["🍽️", "매장에서 먹기"]],
       "check": {
         "place": "dine_in",
         "cart": [
@@ -1149,6 +1152,7 @@
       "id": "cafe_hard",
       "level": "어려움",
       "goal": "따뜻한 아메리카노 연하게 두 잔, 딸기 요거트 스무디 한 잔, 치즈케이크 하나를 포장해 가세요",
+      "brief": [["☕", "따뜻한 아메리카노 연하게 2잔"], ["🍓", "딸기 요거트 스무디 1잔"], ["🍰", "치즈케이크 1개"], ["🛍️", "포장하기"]],
       "check": {
         "place": "takeout",
         "cart": [

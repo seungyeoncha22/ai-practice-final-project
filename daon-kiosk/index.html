@@ -30,6 +30,8 @@
         <div id="mission-goal" class="mission-goal"></div>
       </div>
 
+      <div id="stages" class="stages" hidden></div>
+
       <div class="speech">
         <div id="caption" class="caption" aria-live="polite"></div>
         <div id="caption-en" class="caption-en"></div>
@@ -37,10 +39,10 @@
       </div>
 
       <div id="notice" class="notice" role="status" hidden></div>
-      <button id="mic" class="mic" data-state="idle">🎤 말하기</button>
+      <button id="mic" class="mic" data-state="idle"></button>
       <div class="sub-row">
-        <button id="replay" class="sub-btn">🔁 다시 듣기</button>
-        <button id="text-toggle" class="sub-btn">⌨ 글로 쓰기</button>
+        <button id="replay" class="sub-btn">다시 듣기</button>
+        <button id="text-toggle" class="sub-btn">글로 쓰기</button>
       </div>
       <form id="text-form" class="text-form" hidden>
         <input type="text" placeholder="여기에 물어볼 말을 쓰세요" aria-label="물어볼 말">
