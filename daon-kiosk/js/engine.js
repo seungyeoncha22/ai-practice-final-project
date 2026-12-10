@@ -1,4 +1,4 @@
-// 다온 키오스크 엔진: 화면 그리기, 30초 힌트·60초 초기화 타이머, 사건 감지, 다음 단계 계산, 미션 판정.
+// 다온 키오스크 엔진: 화면 그리기, 15초 힌트·30초 초기화 타이머, 사건 감지, 다음 단계 계산, 미션 판정.
 // 챗봇(서버)은 이 엔진이 만든 snapshot()을 읽기만 한다. 키오스크 조작은 사용자만 한다.
 
 export const won = (n) => `${n.toLocaleString('ko-KR')}원`;
@@ -52,6 +52,7 @@ class BaseKiosk {
   timerActive() { return !this.finished && !['attract', 'done', 'paying'].includes(this.screen); }
   tick() {
     if (!this.timerActive()) { this.idle = 0; this.renderCountdown(); return; }
+    if (this.hooks.isHeld?.()) return; // 다온이가 말하는 동안에는 시간을 멈춘다
     this.idle += 1;
     if (this.mode === 'help' && !this.hinted && this.idle >= this.data.idle_hint_sec) {
       this.hinted = true;
@@ -71,7 +72,7 @@ class BaseKiosk {
     const el = this.root.querySelector('.k-count');
     if (!el) return;
     const left = this.data.reset_sec - this.idle;
-    el.textContent = this.timerActive() && left <= 30 ? `⏱ ${left}초 후 처음 화면으로 돌아갑니다` : '';
+    el.textContent = this.timerActive() && left <= this.data.reset_sec / 2 ? `⏱ ${left}초 후 처음 화면으로 돌아갑니다` : '';
   }
 
   // ---------------- 화면 이동
@@ -434,7 +435,7 @@ class BaseKiosk {
   }
 }
 
-// ============================================================ 카페·패스트푸드 (주문형)
+// ============================================================ 카페·햄버거 가게 (주문형)
 export class OrderKiosk extends BaseKiosk {
   constructor(root, data, opts) {
     super(root, data, opts);
@@ -445,6 +446,7 @@ export class OrderKiosk extends BaseKiosk {
   resetOrder() {
     this.place = null; this.cart = []; this.tab = this.data.start_tab; this.page = 0;
     this.pending = null; this.shownPopups = new Set(); this.cardPicked = false; this.phone = '';
+    this.disposables = []; this.pointInfo = null;
   }
   firstScreen() { return 'place'; }
   beforePay() { return this.data.point ? 'point' : 'cart'; }
@@ -563,7 +565,7 @@ export class OrderKiosk extends BaseKiosk {
         this.btn('opt_add', `담기 · ${won(this.linePrice(it, opts))}`, { cls: 'kb-primary', aria: '담기', onClick: () => this.addPending() }))));
   }
 
-  // ---- 패스트푸드: 단계별 화면
+  // ---- 햄버거 가게: 단계별 화면
   stepsOf(p) { return (p.item.flow || []).filter((g) => !(p.item.fixed && g in p.item.fixed)); }
   nextStep() {
     const p = this.pending; const steps = this.stepsOf(p);
@@ -624,7 +626,7 @@ export class OrderKiosk extends BaseKiosk {
     const pop = (this.data.popups || []).find((x) => x.trigger === 'after_add' && !(x.once && this.shownPopups.has(x.id)) &&
       !(x.when_tab_not || []).includes(tab) && x.accept.add_item !== it.id);
     const backToMenu = () => this.render();
-    // 단계 화면(패스트푸드)에서 왔으면 메뉴 화면으로 먼저 돌아간 뒤 팝업·알림을 띄운다
+    // 단계 화면(햄버거 가게)에서 왔으면 메뉴 화면으로 먼저 돌아간 뒤 팝업·알림을 띄운다
     if (this.screen !== 'menu') { this.markDwell(); this.screen = 'menu'; this.highlightId = null; this.hooks.onScreen?.('menu'); }
     if (pop) {
       this.shownPopups.add(pop.id);
@@ -654,29 +656,51 @@ export class OrderKiosk extends BaseKiosk {
         h('div', { class: 'cart-total' }, `합계 ${won(this.cartTotal())}`)),
       foot: h('div', { class: 'foot-row' }, this.homeButton(),
         this.btn('more', '메뉴 더 담기', { cls: 'kb-ghost', onClick: () => this.go('menu') }),
-        this.btn('pay', '결제하기', { cls: 'kb-primary', disabled: !this.cart.length, reason: 'empty_cart', onClick: () => this.go(this.data.point ? 'point' : 'pay_method') })) };
+        this.btn('pay', '결제하기', { cls: 'kb-primary', disabled: !this.cart.length, reason: 'empty_cart', onClick: () => this.go(this.data.disposables ? 'disposables' : this.afterOrder()) })) };
   }
+  afterOrder() { return this.data.point ? 'point' : 'pay_method'; }
+
+  // ---- 카페: 일회용품 고르기 (여러 개 가능, '안 받기'는 혼자만)
+  v_disposables() {
+    const d = this.data.disposables;
+    const alone = d.choices.filter((c) => c.exclusive).map((c) => c.id);
+    const toggle = (c) => {
+      const on = this.disposables.includes(c.id);
+      if (on) this.disposables = this.disposables.filter((id) => id !== c.id);
+      else if (c.exclusive) this.disposables = [c.id];
+      else this.disposables = [...this.disposables.filter((id) => !alone.includes(id)), c.id];
+      this.render();
+    };
+    return { title: d.question,
+      body: h('div', { class: 'disposables' }, h('p', { class: 'note' }, d.note),
+        h('div', { class: 'grid-2' }, d.choices.map((c) => this.btn(`disp_${c.id}`, c.label, {
+          cls: 'kb-big', emoji: c.emoji, selected: this.disposables.includes(c.id), onClick: () => toggle(c) })))),
+      foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go('cart')),
+        this.btn('disp_done', '선택 완료', { cls: 'kb-primary', disabled: !this.disposables.length, reason: 'choose_first', onClick: () => this.go(this.afterOrder()) })) };
+  }
+  disposableLabels() { return (this.data.disposables?.choices || []).filter((c) => this.disposables.includes(c.id)).map((c) => c.label); }
 
   v_point() {
     return { title: '포인트를 적립하시겠어요?',
       body: h('div', { class: 'point' },
-        this.btn('point_skip', '건너뛰기', { cls: 'kb-skip', onClick: () => this.go('pay_method') }),
+        this.btn('point_skip', '건너뛰기', { cls: 'kb-skip', onClick: () => { this.pointInfo = null; this.go('pay_method'); } }),
         h('div', { class: 'grid-2' },
-          this.btn('point_phone', '전화번호로 적립', { cls: 'kb-big', emoji: '📞', onClick: () => { this.phone = ''; this.go('point_phone'); } }),
+          this.btn('point_phone', '전화번호로 적립', { cls: 'kb-big', emoji: '📞', onClick: () => { this.phone = '010'; this.go('point_phone'); } }),
           this.btn('point_barcode', '바코드로 적립', { cls: 'kb-big', emoji: '▥', onClick: () => this.go('point_barcode') }))),
-      foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go('cart'))) };
+      foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go(this.data.disposables ? 'disposables' : 'cart'))) };
   }
   v_point_phone() {
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '지우기', '0', '적립'];
-    const disp = this.phone ? this.phone.replace(/\d(?=\d{4})/g, '*') : '010-____-____';
+    const n = this.phone.padEnd(11, '_');
+    const disp = `${n.slice(0, 3)}-${n.slice(3, 7)}-${n.slice(7)}`;
     return { title: '전화번호를 눌러 주세요',
       body: h('div', { class: 'keypad-wrap' }, h('div', { class: 'phone' }, disp),
-        h('p', { class: 'note' }, '연습용이에요. 실제 번호를 넣지 않아도 돼요.'),
+        h('p', { class: 'note' }, '연습용이에요. 아무 숫자나 눌러 칸을 채우면 돼요.'),
         h('div', { class: 'keypad' }, keys.map((k) => this.btn(k === '지우기' ? 'key_del' : k === '적립' ? 'key_ok' : `key_${k}`, k, {
-          cls: k === '적립' ? 'kb-primary kb-key' : 'kb-key', disabled: k === '적립' && this.phone.length < 10, reason: 'short_number',
+          cls: k === '적립' ? 'kb-primary kb-key' : 'kb-key', disabled: k === '적립' && this.phone.length < 11, reason: 'short_number',
           onClick: () => {
-            if (k === '지우기') this.phone = this.phone.slice(0, -1);
-            else if (k === '적립') { this.flash('적립되었습니다', 1000, () => this.go('pay_method')); return; }
+            if (k === '지우기') this.phone = this.phone.slice(0, -1).padEnd(3, '010'); // 앞의 010은 남겨 둔다
+            else if (k === '적립') { this.earnPoint(`010-****-${this.phone.slice(7)}`); return; }
             else if (this.phone.length < 11) this.phone += k;
             this.render();
           } })))),
@@ -684,18 +708,41 @@ export class OrderKiosk extends BaseKiosk {
   }
   v_point_barcode() {
     return { title: '바코드를 아래 스캐너에 대 주세요',
-      body: h('div', { class: 'deadend' }, h('div', { class: 'qr' }, '|||| ||| ||||'), h('p', {}, '멤버십 앱이 필요해요')),
+      body: h('div', { class: 'card-area' },
+        this.btn('point_scan', '바코드 스캔하기', { cls: 'kb-slot', emoji: '▥', sub: '연습용 멤버십 바코드를 인식해 주세요', onClick: () => this.earnPoint('멤버십 바코드') }),
+        h('div', { class: 'deadend' }, h('div', { class: 'qr' }, '|||| ||| ||||'), h('p', {}, '연습용 멤버십 바코드예요'))),
       foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => this.go('point'))) };
+  }
+  // 회원 확인 → 적립 내용 확인 → 결제 → 완료 화면에서 적립 결과
+  earnPoint(who) {
+    const from = this.screen; const order = this.cart;
+    this.flash('회원 정보를 확인하고 있어요', 1200, () => {
+      if (this.screen !== from || this.cart !== order) return; // 그사이 다른 화면으로 나감
+      const earned = Math.floor(this.cartTotal() * 0.05);
+      this.pointInfo = { who, earned, total: 1200 + earned };
+      this.go('point_result');
+    });
+  }
+  v_point_result() {
+    const p = this.pointInfo;
+    const row = (k, v) => h('div', { class: 'point-row' }, h('span', {}, k), h('b', {}, v));
+    return { title: '적립할 포인트를 확인해 주세요',
+      body: h('div', { class: 'point-result' }, row('회원', p.who), row('지금까지 모은 포인트', `${(p.total - p.earned).toLocaleString('ko-KR')}점`),
+        row('이번에 쌓일 포인트', `+${p.earned.toLocaleString('ko-KR')}점`), h('p', { class: 'note' }, '결제가 끝나면 포인트가 쌓여요.')),
+      foot: h('div', { class: 'foot-row' }, this.homeButton(), this.backButton(() => { this.pointInfo = null; this.go('point'); }),
+        this.btn('point_ok', '확인', { cls: 'kb-primary', onClick: () => this.go('pay_method') })) };
   }
 
   doneTitle() { return '주문이 완료되었습니다'; }
   doneBody() {
     this.orderNo = this.orderNo || 100 + (hash(String(Date.now())) % 900);
-    return [h('div', { class: 'order-no' }, `주문 번호 ${this.orderNo}번`), h('p', {}, '번호가 불리면 카운터에서 받아 가세요')];
+    return [h('div', { class: 'order-no' }, `주문 번호 ${this.orderNo}번`), h('p', {}, '번호가 불리면 카운터에서 받아 가세요'),
+      ...(this.pointInfo ? [h('p', { class: 'point-done' }, `포인트 ${this.pointInfo.earned.toLocaleString('ko-KR')}점이 쌓였어요 (모은 포인트 ${this.pointInfo.total.toLocaleString('ko-KR')}점)`)] : [])];
   }
   orderSummary() {
     return { place: this.place === 'takeout' ? '포장' : this.place === 'dine_in' ? '매장' : '미선택',
-      items: this.cart.map((l) => `${l.name}${l.labels.length ? ` (${l.labels.join(', ')})` : ''} × ${l.qty}`), total: this.cartTotal() };
+      items: this.cart.map((l) => `${l.name}${l.labels.length ? ` (${l.labels.join(', ')})` : ''} × ${l.qty}`), total: this.cartTotal(),
+      ...(this.data.disposables ? { disposables: this.disposableLabels() } : {}), point: this.pointInfo ? `${this.pointInfo.earned}점 적립` : '적립 안 함' };
   }
   extraSnapshot() {
     const names = this.data.items.map((it) => {
@@ -705,6 +752,7 @@ export class OrderKiosk extends BaseKiosk {
     return {
       place: this.place, cart: this.cart.map((l) => `${l.name}${l.labels.length ? ` (${l.labels.join(', ')})` : ''} × ${l.qty}`),
       cart_total: this.cartTotal(), current_tab: this.screen === 'menu' ? `${this.tab} ${this.page + 1}쪽` : null,
+      selection: { disposables: this.disposableLabels(), point: this.pointInfo ? `${this.pointInfo.earned}점 적립 예정` : null },
       pending_item: this.pending ? this.pending.item.name : null, all_menu_names: names,
     };
   }
@@ -770,8 +818,10 @@ export class OrderKiosk extends BaseKiosk {
       return { id: 'pay', why: '주문 내역이 미션과 같음' };
     }
     return {
-      point: { id: 'point_skip', why: '적립은 안 해도 됨' }, point_phone: { id: 'back', why: '적립은 안 해도 됨' },
-      point_barcode: { id: 'back', why: '적립은 안 해도 됨' }, pay_method: { id: 'pay_card', why: '카드 결제' },
+      disposables: this.disposables.length ? { id: 'disp_done', why: '일회용품 선택 끝' } : { id: 'disp_none', why: '무엇을 골라도 괜찮음. 필요한 것이 없으면 안 받기' },
+      point: { id: 'point_skip', why: '적립은 해도 되고 건너뛰어도 됨. 적립하고 싶다면 전화번호로 적립' },
+      point_phone: this.phone.length < 11 ? { id: 'key_1', why: '연습용이라 아무 숫자나 눌러 빈칸을 채우면 됨' } : { id: 'key_ok', why: '번호를 다 눌렀으니 적립' },
+      point_barcode: { id: 'point_scan', why: '연습용 바코드 스캔하기' }, point_result: { id: 'point_ok', why: '적립 내용 확인' }, pay_method: { id: 'pay_card', why: '카드 결제' },
       pay_easy: {id: 'easy_scan', why: '연습용 QR 코드를 스캔하기'}, pay_gift: {id: 'gift_scan', why: '연습용 기프티콘 바코드를 스캔하기'},
       card: this.cardPicked ? { id: 'card_slot', why: '카드 꽂기' } : { id: 'card', why: '카드 집기' },
       receipt: { id: 'receipt_no', why: '둘 다 괜찮음' },

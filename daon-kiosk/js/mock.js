@@ -17,7 +17,7 @@ export function mockReply(p) {
 
     case 'idle': {
       const next = Math.min(3, level + 1);
-      if (level <= 1) return say(`화면을 계속 안 누르면 1분 뒤에 처음 화면으로 돌아가요. 지금은 ${q(p.screen_title || '시작')} 화면인데, 무엇을 누르면 될까요?`, { hint_level: next });
+      if (level <= 1) return say(`화면을 계속 안 누르면 처음 화면으로 돌아가요. 지금은 ${q(p.screen_title || '시작')} 화면인데, 무엇을 누르면 될까요?`, { hint_level: next });
       if (level === 2 || !n) return say(target ? `${target}을 눌러 보세요.` : '천천히 화면을 살펴보세요.', { hint_level: next });
       return say(`깜빡이는 ${q(n.label)} 버튼을 눌러 보세요.`, { hint_level: 3, actions: [{ type: 'highlight', id: n.id }] });
     }
@@ -25,6 +25,7 @@ export function mockReply(p) {
     case 'wrong_press': {
       const w = p.wrong_press || {};
       const msg = {
+        choose_first: '먼저 필요한 것을 하나 이상 골라 주세요.',
         home: '그 버튼은 처음 화면으로 가는 버튼이에요. 다시 해 볼까요?',
         soldout: `${q(w.label)}은 지금 품절이라 눌러도 안 돼요. 다른 메뉴를 골라 볼까요?`,
         hours: `${q(w.label)}은 지금 파는 시간이 아니에요.`,
@@ -44,7 +45,7 @@ export function mockReply(p) {
     }
 
     case 'timeout_reset':
-      return say('1분 동안 아무것도 안 누르셔서 처음 화면으로 돌아갔어요. 어르신 잘못 아니에요. 다시 해 볼까요?', { hint_level: 1 });
+      return say('30초 동안 아무것도 안 누르셔서 처음 화면으로 돌아갔어요. 어르신 잘못 아니에요. 다시 해 볼까요?', { hint_level: 1 });
 
     case 'user_speech': {
       const t = (p.user_said || '').replace(/\s/g, '');
@@ -72,8 +73,11 @@ export function mockReply(p) {
     case 'launcher_speech':
       return say('', { user_text: p.user_said || '' });
 
-    case 'launcher_chat':
+    case 'launcher_chat': {
+      const c = (p.visible_buttons || []).find((b) => b.detail && (p.user_said || '').includes(b.label));
+      if (c) return say(`${q(c.label)}에는 "${c.detail}"라고 적혀 있어요.`);
       return say('카페, 햄버거 가게, 기차표 중에서 골라 연습할 수 있어요. 화면의 큰 버튼을 눌러도 돼요.');
+    }
 
     default:
       return say('');

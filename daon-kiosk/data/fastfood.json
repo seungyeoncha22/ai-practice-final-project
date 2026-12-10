@@ -4,8 +4,8 @@
   "name": "다온 버거",
   "emoji": "🍔",
   "theme": "fastfood",
-  "idle_hint_sec": 30,
-  "reset_sec": 60,
+  "idle_hint_sec": 15,
+  "reset_sec": 30,
   "page_size": 8,
   "place": {
     "question": "식사 장소를 골라 주세요",

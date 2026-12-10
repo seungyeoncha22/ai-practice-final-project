@@ -4,8 +4,8 @@
   "name": "다온 커피",
   "emoji": "☕",
   "theme": "cafe",
-  "idle_hint_sec": 30,
-  "reset_sec": 60,
+  "idle_hint_sec": 15,
+  "reset_sec": 30,
   "page_size": 8,
   "place": {
     "question": "드시고 가시나요?",
@@ -1083,6 +1083,16 @@
       }
     }
   ],
+  "disposables": {
+    "question": "일회용품이 필요하세요?",
+    "note": "필요한 것을 모두 고른 뒤 '선택 완료'를 눌러 주세요",
+    "choices": [
+      { "id": "none", "label": "일회용품 안 받기", "emoji": "🌱", "exclusive": true },
+      { "id": "straw", "label": "빨대·스틱 필요", "emoji": "🥤" },
+      { "id": "cutlery", "label": "포크·나이프 필요", "emoji": "🍴" },
+      { "id": "carrier", "label": "캐리어·봉투 필요", "emoji": "🛍️" }
+    ]
+  },
   "point": true,
   "pay_methods": [
     {

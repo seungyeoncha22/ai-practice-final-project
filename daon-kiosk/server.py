@@ -69,6 +69,7 @@ class Button(BaseModel):
     position: str | None = Field(default=None, max_length=100)
     disabled: bool = False
     state: str | None = Field(default=None, max_length=40)
+    detail: str | None = Field(default=None, max_length=300)
 
 
 class StuckPoint(BaseModel):
@@ -289,6 +290,13 @@ def actions_for(request: ChatRequest, said: str) -> dict:
                 "set_hint_level", "Raise the next turn's hint level by one.",
                 {"n": {"type": "integer", "enum": [level + 1]}},
             )
+    if request.event == "launcher_chat" and visible_ids:
+        tools["choose_launcher_card"] = function_tool(
+            "choose_launcher_card",
+            "Choose one start-screen card, only after the learner clearly decided on it. "
+            "Never call it when they are asking about a card or are unsure.",
+            {"id": {"type": "string", "enum": visible_ids}},
+        )
     return tools
 
 
@@ -312,6 +320,8 @@ def validate_call(name: str, arguments: str, tools: dict) -> dict | None:
             return None
     if name == "highlight_button":
         return {"type": "highlight", "id": args["id"]}
+    if name == "choose_launcher_card":
+        return {"type": "launcher_choose", "id": args["id"]}
     if name == "set_hint_level":
         return {"type": name, "n": args["n"]}
     return {"type": name}
@@ -326,6 +336,16 @@ async def coach(client: AsyncOpenAI, request: ChatRequest, said: str) -> ChatRep
     if request.event == "session_log":
         points = context["session_log"]["stuck_points"]
         context["session_log"]["stuck_points"] = sorted(points, key=lambda p: p["sec"], reverse=True)
+        # 주문이 끝난 뒤이므로 지금 화면을 안내할 만한 정보는 모델에 주지 않는다.
+        for key in ("screen", "screen_title", "current_tab", "pending_item", "cart", "cart_total",
+                    "visible_buttons", "next_step", "popup", "selection", "hint_level",
+                    "stuck_again", "seconds_idle", "goal"):
+            context.pop(key, None)
+        context["kiosk_state"] = "finished"
+        context["review_buttons"] = [
+            "같은 연습 다시", "도움 모드로 연습" if request.mode == "real" else "실전 모드로 해 보기",
+            "다른 연습 고르기",
+        ]
     # 이전 대화는 화면이 보내 준다. 서버에는 아무것도 저장하지 않는다.
     conversation = [{"role": turn.role, "content": turn.text} for turn in request.history
                     if turn.text.strip() and not SENSITIVE_NUMBER.search(turn.text)]
@@ -366,6 +386,8 @@ async def coach(client: AsyncOpenAI, request: ChatRequest, said: str) -> ChatRep
             )
             if accepted:
                 reply.actions.append(action)
+                if action["type"] == "launcher_choose":
+                    return reply
                 if action["type"] == "set_hint_level":
                     reply.hint_level = action["n"]
             conversation.append({"type": "function_call_output", "call_id": call.call_id,
@@ -438,18 +460,17 @@ async def with_audio(client: AsyncOpenAI | None, reply: ChatReply) -> ChatReply:
 @app.post("/api/chat", response_model=ChatReply)
 async def chat(request: ChatRequest):
     silent = ChatReply(hint_level=request.hint_level)
-    if request.mode == "real":
-        if request.phase == "review" and request.event == "user_speech":
-            request = request.model_copy(update={"event": "session_log"})
-        elif request.event != "session_log":
-            return silent
-    if request.event == "idle" and request.seconds_idle is not None and request.seconds_idle < 30:
+    if request.phase == "review" and request.event == "user_speech":
+        request = request.model_copy(update={"event": "session_log"})
+    elif request.mode == "real" and request.event != "session_log":
+        return silent
+    if request.event == "idle" and request.seconds_idle is not None and request.seconds_idle < 10:
         return silent
     if request.event not in {"select_kiosk", "launcher_speech", "launcher_chat"} and request.kiosk is None:
         raise HTTPException(status_code=422, detail="kiosk를 지정해 주세요.")
     if request.event == "session_log":
-        if request.mode != "real" or request.session_log is None:
-            raise HTTPException(status_code=422, detail="실전 모드 돌아보기 기록이 필요해요.")
+        if request.session_log is None:
+            raise HTTPException(status_code=422, detail="돌아보기 기록이 필요해요.")
         if request.session_log.kiosk not in (None, request.kiosk):
             raise HTTPException(status_code=422, detail="기록의 kiosk 값이 일치하지 않아요.")
 

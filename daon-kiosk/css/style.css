@@ -243,3 +243,11 @@ button { font-family: inherit; cursor: pointer; }
 
 .notice { font-size: 14px; color: #8a4b00; background: #fff4e0; border-radius: 8px; padding: 6px 10px; }
 .notice[hidden] { display: none; }
+
+/* 일회용품, 적립 확인 */
+.disposables { display: flex; flex-direction: column; gap: 3cqi; padding-top: 2cqi; }
+.disposables .note { text-align: center; font-size: 2.8cqi; color: #555; }
+.point-result { display: flex; flex-direction: column; gap: 2cqi; padding: 3cqi 4cqi; }
+.point-row { display: flex; justify-content: space-between; font-size: 3.4cqi; padding: 2.4cqi 0; border-bottom: 1px solid #eee; }
+.point-result .note { font-size: 2.8cqi; text-align: center; margin-top: 2cqi; }
+.point-done { font-weight: 800; color: var(--brand); }

@@ -1,8 +1,10 @@
 // 오른쪽 패널: 큰 글자 + 음성 동시 출력, 마이크 버튼, 다시 듣기, 글로 쓰기.
 
+import { CONFIG } from './config.js';
+
 const STATUS = {
   idle: '🎤 말하기',
-  listening: '🔴 듣고 있어요 (다 말하면 다시 누르세요)',
+  listening: '🔴 듣고 있어요. 편하게 말씀하세요',
   thinking: '⏳ 생각 중이에요',
   speaking: '🔊 말하는 중',
   off: '🎤 지금은 혼자 해 보세요',
@@ -29,7 +31,7 @@ export class Panel {
     b.dataset.state = this.enabled ? s : 'off';
     b.disabled = !this.enabled || s === 'thinking';
   }
-  setEnabled(on) { this.enabled = on; this.setStatus(this.state === 'listening' ? 'idle' : this.state); }
+  setEnabled(on) { if (!on) this.cancelListening(); this.enabled = on; this.setStatus(this.state === 'listening' ? 'idle' : this.state); }
   setNotice(t) { const n = this.$('notice'); n.textContent = t; n.hidden = !t; }
   setUser(t) { this.$('user-line').textContent = t ? `내가 한 말: "${t}"` : ''; }
   setMission(kiosk, mode, goal) {
@@ -48,7 +50,7 @@ export class Panel {
     this.play(this.last);
   }
   play({ text, audio, text_en }) {
-    this.stopAudio();
+    this.stopAudio(); this.cancelListening();
     this.$('caption').textContent = text;
     this.$('caption-en').textContent = this.showEnglish && text_en ? text_en : '';
     this.$('caption').classList.remove('pop'); void this.$('caption').offsetWidth; this.$('caption').classList.add('pop');
@@ -77,7 +79,7 @@ export class Panel {
   }
   thinking() { this.setStatus('thinking'); }
 
-  // ---------------- 마이크: 한 번 누르면 시작, 다시 누르면 끝
+  // ---------------- 마이크: 한 번 누르면 시작, 말이 끊기면 저절로 끝 (다시 눌러도 끝)
   // useBrowserSTT=true 면 브라우저 음성 인식(크롬)으로 글자를 바로 얻고, 아니면 녹음 파일을 서버로 보낸다.
   async toggleMic() {
     if (!this.enabled) return;
@@ -95,32 +97,71 @@ export class Panel {
     }
   }
   async startRecorder() {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
     const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : {});
     const chunks = [];
+    let dropped = false; // 화면이 바뀌어 녹음을 버리는지
+    let nothing = false; // 아무 말도 없어서 저절로 꺼졌는지
+    const unwatch = this.watchSilence(stream, (spoke) => { nothing = !spoke; this.stopListening(); });
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     rec.onstop = async () => {
+      unwatch();
       stream.getTracks().forEach((t) => t.stop());
+      if (dropped) return;
+      if (nothing) { this.onSpeech({ text: '' }); return; }
       const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
       const b64 = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
       this.thinking();
       this.onSpeech({ audio: b64, audio_mime: blob.type });
     };
-    rec.start(); this.rec = { stop: () => rec.state !== 'inactive' && rec.stop() };
+    rec.start(); const stop = () => rec.state !== 'inactive' && rec.stop();
+    this.rec = { stop, cancel: () => { dropped = true; stop(); } };
+  }
+  // 소리 크기를 보고 말이 끝났는지 판단한다. 주변 소음은 최근 1.5초 중 가장 조용한 순간으로 어림한다.
+  watchSilence(stream, onEnd) {
+    let ctx;
+    try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return () => {}; } // 안 되면 직접 눌러서 끝내기
+    const mic = ctx.createAnalyser(); mic.fftSize = 2048;
+    ctx.createMediaStreamSource(stream).connect(mic);
+    const buf = new Float32Array(mic.fftSize);
+    const recent = []; let loud = 0; let spoke = false;
+    let began = performance.now(); let lastVoice = began;
+    const timer = setInterval(() => {
+      const now = performance.now();
+      if (ctx.state !== 'running') { ctx.resume(); began = now; lastVoice = now; return; }
+      mic.getFloatTimeDomainData(buf);
+      const level = Math.sqrt(buf.reduce((s, v) => s + v * v, 0) / buf.length);
+      recent.push(level); if (recent.length > 30) recent.shift();
+      loud = level > Math.max(0.01, Math.min(...recent) * 2.5) ? loud + 1 : 0;
+      if (loud >= 3) { spoke = true; lastVoice = now; }
+      const done = spoke ? now - lastVoice > CONFIG.SILENCE_MS : now - began > CONFIG.NO_SPEECH_MS;
+      if (done || now - began > CONFIG.MAX_SPEECH_MS) { clearInterval(timer); onEnd(spoke); }
+    }, 50);
+    return () => { clearInterval(timer); ctx.close(); };
   }
   startBrowserSTT() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const r = new SR(); r.lang = 'ko-KR'; r.interimResults = false; r.continuous = true;
+    const r = new SR(); r.lang = 'ko-KR'; r.interimResults = true; r.continuous = true;
     let text = '';
     let failed = null;
     r.onerror = (e) => { failed = e.error; };
-    r.onresult = (e) => { for (let i = e.resultIndex; i < e.results.length; i += 1) if (e.results[i].isFinal) text += e.results[i][0].transcript; };
-    r.onend = () => { if (this.state !== 'listening' && this.state !== 'thinking') return;
+    let timer = setTimeout(() => this.stopListening(), CONFIG.NO_SPEECH_MS);
+    const limit = setTimeout(() => this.stopListening(), CONFIG.MAX_SPEECH_MS);
+    r.onresult = (e) => {
+      clearTimeout(timer); timer = setTimeout(() => this.stopListening(), CONFIG.SILENCE_MS);
+      for (let i = e.resultIndex; i < e.results.length; i += 1) if (e.results[i].isFinal) text += e.results[i][0].transcript;
+    };
+    r.onend = () => {
+      clearTimeout(timer); clearTimeout(limit);
+      if (this.state !== 'listening' && this.state !== 'thinking') return;
       if (!text && (failed === 'not-allowed' || failed === 'audio-capture')) { this.say('마이크를 쓸 수 없어요. 아래 "글로 쓰기"로 물어봐 주세요.'); return; }
-      this.thinking(); this.setUser(text); this.onSpeech({ text }); };
-    r.start(); this.rec = { stop: () => r.stop() };
+      this.thinking(); this.setUser(text); this.onSpeech({ text });
+    };
+    r.start();
+    this.rec = { stop: () => r.stop(), cancel: () => { clearTimeout(timer); clearTimeout(limit); r.onend = null; r.abort(); } };
   }
+  cancelListening() { const r = this.rec; this.rec = null; r?.cancel(); }
   stopListening() { this.setStatus('thinking'); this.rec?.stop(); this.rec = null; }
 
   // ---------------- 끝난 뒤 버튼

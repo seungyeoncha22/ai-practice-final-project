@@ -4,8 +4,8 @@
   "name": "다온 철도",
   "emoji": "🚆",
   "theme": "train",
-  "idle_hint_sec": 30,
-  "reset_sec": 60,
+  "idle_hint_sec": 15,
+  "reset_sec": 30,
   "tasks": [
     {
       "id": "buy",

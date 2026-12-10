@@ -6,7 +6,7 @@ import { Panel } from './panel.js';
 
 const KIOSKS = [
   { id: 'cafe', label: '카페', emoji: '☕', words: /카페|커피|라떼|음료/ },
-  { id: 'fastfood', label: '패스트푸드', emoji: '🍔', words: /버거|햄버거|패스트|패스트푸드|치킨/ },
+  { id: 'fastfood', label: '햄버거 가게', emoji: '🍔', words: /버거|햄버거|패스트|패스트푸드|치킨/ },
   { id: 'train', label: '기차표', emoji: '🚆', words: /기차|열차|표|ktx|철도|역/i },
 ];
 const MODES = [
@@ -14,6 +14,8 @@ const MODES = [
   { id: 'real', label: '실전 모드', sub: '혼자 해 보고, 끝나면 같이 돌아봐요', words: /실전|혼자|진짜/ },
 ];
 const LEVELS = [{ id: '쉬움', words: /쉬|쉽|처음/ }, { id: '보통', words: /보통|중간/ }, { id: '어려움', words: /어려|어렵|힘든/ }];
+// 고르는 말이 아니라 묻는 말일 수 있으면 다온이가 판단한다 ("보통 밑에 뭐라고 적혀 있어?")
+const ASKING = /뭐|뭔|무엇|무슨|어떤|어떻게|어느|왜|설명|알려|가르|차이|적혀|적힌|써\s?있|쓰여|읽어|말고|아니|모르|싫|까요|나요|가요|인지|건지|어려워|어렵네|\?/;
 
 const app = {
   kioskEl: document.getElementById('kiosk'),
@@ -30,7 +32,7 @@ const panel = new Panel({
   onText: (t) => handleSpeech({ text: t }),
 });
 panel.useBrowserSTT = app.usingMock;
-panel.onListenStart = () => app.engine?.activity(); // 다온이에게 말하면 1분 타이머도 처음부터
+panel.onListenStart = () => app.engine?.activity(); // 다온이에게 말하면 초기화 타이머도 처음부터
 
 // ============================================================ 시작 화면
 function launcher(step) {
@@ -39,7 +41,9 @@ function launcher(step) {
   el.className = 'launcher';
   const title = document.createElement('h1');
   const grid = document.createElement('div'); grid.className = 'launch-grid';
+  const cards = [];
   const card = (label, sub, emoji, onClick, id) => {
+    cards.push({ id, label, detail: sub || null });
     const b = document.createElement('button'); b.className = 'launch-card'; b.dataset.btn = id;
     b.innerHTML = `<span class="lc-emoji">${emoji || ''}</span><span class="lc-label">${label}</span>${sub ? `<span class="lc-sub">${sub}</span>` : ''}`;
     b.onclick = onClick; return b;
@@ -58,6 +62,8 @@ function launcher(step) {
     panel.say('쉬움, 보통, 어려움 중에 골라 주세요.');
   }
   el.append(title, grid);
+  const where = cards.length === 2 ? ['위쪽', '아래쪽'] : ['위쪽', '가운데', '아래쪽'];
+  app.launch = { title: title.textContent, cards: cards.map((c, i) => ({ ...c, position: where[i] })) };
   if (step !== 'kiosk') {
     const back = document.createElement('button'); back.className = 'launch-back'; back.textContent = '◀ 이전';
     back.onclick = () => launcher(step === 'mode' ? 'kiosk' : 'mode'); el.append(back);
@@ -75,7 +81,8 @@ function chooseMission(m) { app.pick.mission = m; startSession(); }
 
 // 시작 화면에서 말로 고르기 ("햄버거", "실전", "쉬운 거")
 function pickBySpeech(text) {
-  const t = text || '';
+  const t = (text || '').trim();
+  if (ASKING.test(t) || t.length > 20) { sendEvent('launcher_chat', { user_said: t }); return; }
   if (app.step === 'kiosk') { const k = KIOSKS.find((x) => x.words.test(t)); if (k) return chooseKiosk(k.id); }
   if (app.step === 'mode') { const m = MODES.find((x) => x.words.test(t)); if (m) return chooseMode(m.id); }
   if (app.step === 'mission') {
@@ -96,6 +103,7 @@ function startSession() {
     mode: app.pick.mode, mission: app.pick.mission,
     hooks: {
       onEvent: (event, extra) => sendEvent(event, extra),
+      isHeld: () => panel.state === 'speaking',
       onScreen: () => { app.hint = 1; app.asked = 0; },
       onFinish: (log) => finishSession(log),
     },
@@ -107,11 +115,11 @@ function startSession() {
 
 function finishSession(log) {
   app.lastLog = log;
+  app.phase = 'review'; // 이제부터 다온이에게 하는 말은 돌아보기 대화
   if (app.pick.mode === 'help') {
     const r = app.engine.checkMission();
     sendEvent('goal_done', { result: r, session_log: log });
   } else {
-    app.phase = 'review';
     panel.setEnabled(true);
     sendEvent('session_log', { session_log: log }, { force: true });
   }
@@ -145,12 +153,15 @@ async function sendEvent(event, extra = {}, { force = false } = {}) {
     stuck_again: event === 'user_speech' && app.asked > 0, ...snap, ...extra,
   };
   if (event === 'user_speech') app.asked += 1;
-  if (event.startsWith('launcher_')) payload.screen = 'launcher';
+  if (event.startsWith('launcher_')) {
+    payload.screen = 'launcher'; payload.phase = 'task';
+    payload.screen_title = app.launch.title; payload.visible_buttons = app.launch.cards;
+  }
   const seq = ++app.seq;
   app.samples[event] = { ...payload, audio: payload.audio ? '<base64 생략>' : null };
   app.lastReq = payload; renderDebug();
 
-  const engine = app.engine;
+  const engine = app.engine; const step = app.step;
   if (isSpeech) { app.busy = true; panel.thinking(); }
   let res;
   try { res = await callServer(payload); } finally { if (isSpeech) app.busy = false; }
@@ -173,6 +184,13 @@ async function sendEvent(event, extra = {}, { force = false } = {}) {
     }
     return;
   }
+  const choice = (res.actions || []).find((a) => a.type === 'launcher_choose');
+  if (choice) {
+    panel.setStatus('idle');
+    if (app.step === step) app.kioskEl.querySelector(`[data-btn="${CSS.escape(choice.id)}"]`)?.click();
+    return;
+  }
+  if (isEnd && res.text && !res.error_code) app.history.push({ role: 'assistant', text: res.text.slice(0, 500) });
   if (isSpeech && res.user_text && res.text && !res.error_code) {
     app.history.push({ role: 'user', text: res.user_text.slice(0, 500) }, { role: 'assistant', text: res.text.slice(0, 500) });
     app.history = app.history.slice(-8);
@@ -244,10 +262,10 @@ function renderDebug() {
   document.getElementById('dbg-events').textContent = Object.keys(app.samples).join(', ') || '없음';
 }
 document.getElementById('dbg-copy').onclick = () => navigator.clipboard.writeText(JSON.stringify(app.samples, null, 2));
-document.getElementById('dbg-idle').onclick = () => app.engine && (app.engine.idle = (app.engine.data.idle_hint_sec || 30) - 2);
-document.getElementById('dbg-reset').onclick = () => app.engine && (app.engine.idle = (app.engine.data.reset_sec || 60) - 2);
+document.getElementById('dbg-idle').onclick = () => app.engine && (app.engine.idle = (app.engine.data.idle_hint_sec || 15) - 2);
+document.getElementById('dbg-reset').onclick = () => app.engine && (app.engine.idle = (app.engine.data.reset_sec || 30) - 2);
 
-// 듣는 중이거나 답을 기다리는 동안에는 60초 초기화 타이머를 멈춰 둔다
+// 듣는 중이거나 답을 기다리는 동안에는 30초 초기화 타이머를 멈춰 둔다
 setInterval(() => { if (panel.state === 'listening' || app.busy) app.engine?.activity(); }, 1000);
 
 window.daon = app; // 시험용
