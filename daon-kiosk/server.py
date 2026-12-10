@@ -253,18 +253,27 @@ def actions_for(request: ChatRequest, said: str) -> dict:
         button.id for button in request.visible_buttons
         if not button.disabled and button.state not in {"품절", "판매 시간 아님", "누를 수 없음"}
     ))
+    
     if request.mode != "real" and request.event in EVENTS_WITH_GUIDANCE:
+
         if level == 3 and visible_ids:
             tools["highlight_button"] = function_tool(
-                "highlight_button", "Highlight one visible enabled button without pressing it.",
+                "highlight_button",
+                "Highlight one visible enabled button without pressing it.",
                 {"id": {"type": "string", "enum": visible_ids}},
             )
-        
-            if request.stuck_again and level < 3:
-                tools["set_hint_level"] = function_tool(
-                    "set_hint_level", "Raise the next turn's hint level by one.",
-                    {"n": {"type": "integer", "enum": [level + 1]}},
-                )
+
+        if (
+            request.event == "user_speech"
+            and request.stuck_again
+            and level < 3
+        ):
+            tools["set_hint_level"] = function_tool(
+                "set_hint_level",
+                "Raise the next turn's hint level by one.",
+                {"n": {"type": "integer", "enum": [level + 1]}},
+            )
+            
     mission_completed = (
         request.event == "goal_done"
         and request.result is not None
