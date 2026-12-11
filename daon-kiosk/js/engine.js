@@ -429,7 +429,7 @@ class BaseKiosk {
       const hz = x < 0.34 ? '왼쪽' : x < 0.67 ? '가운데' : '오른쪽';
       const b = { id: e.dataset.btn, label: e.dataset.label, position: v === '가운데' && hz === '가운데' ? '화면 가운데' : `${v} ${hz}` };
       if (e.getAttribute('aria-disabled')) b.state = e.dataset.reason === 'soldout' ? '품절' : e.dataset.reason === 'hours' ? '판매 시간 아님' : '누를 수 없음';
-      if (e.classList.contains('is-selected')) b.state = '선택됨';
+      else if (e.classList.contains('is-selected')) b.state = '선택됨';
       return b;
     });
   }
@@ -880,6 +880,7 @@ export class TrainKiosk extends BaseKiosk {
   resetOrder() {
     this.from = this.data.default_from; this.to = null; this.date = null; this.hour = null;
     this.pax = { adult: 1, child: 0, senior: 0, disabled: 0 }; this.train = null; this.seats = []; this.seatMode = null;
+    this.draft = null;
     this.monthOffset = 0; this.allPage = 0; this.cardPicked = false; this.resv = '';
   }
   firstScreen() { return 'task'; }
@@ -895,14 +896,60 @@ export class TrainKiosk extends BaseKiosk {
     const t = this.today(); const tm = new Date(t); tm.setDate(t.getDate() + 1);
     if (iso === isoDate(t)) return '오늘'; if (iso === isoDate(tm)) return '내일'; return null;
   }
-  paxTotal() { return Object.values(this.pax).reduce((a, b) => a + b, 0); }
+  paxTotal(pax = this.pax) { return Object.values(pax).reduce((a, b) => a + b, 0); }
   foot(back, extra) { return h('div', { class: 'foot-row' }, this.homeButton(), back ? this.backButton(back) : null, extra || null); }
+
+  editBooking(screen) {
+    this.draft = { from: this.from, date: this.date, pax: { ...this.pax } };
+    this.monthOffset = 0;
+    if (screen === 'date' && this.date) {
+      const today = this.today();
+      const [year, month] = this.date.split('-').map(Number);
+      this.monthOffset = Math.max(0, Math.min(1, (year - today.getFullYear()) * 12 + month - 1 - today.getMonth()));
+    }
+    this.go(screen);
+  }
+  returnToBooking(changes = {}) {
+    Object.assign(this, changes);
+    this.draft = null;
+    this.train = null;
+    this.seats = [];
+    this.seatMode = null;
+    this.cardPicked = false;
+    this.go('booking');
+  }
+  searchTrains() {
+    if (!this.st[this.from]) return this.flash('출발역을 골라 주세요.');
+    if (!this.st[this.to]) return this.flash('도착역을 골라 주세요.');
+    if (this.from === this.to) return this.flash('출발역과 도착역은 달라야 해요.');
+    if (!this.date || this.hour === null) return this.flash('출발 날짜와 시간을 골라 주세요.');
+    if (!this.paxTotal()) return this.flash('인원을 한 명 이상 골라 주세요.');
+    this.go('trains');
+  }
+  v_booking() {
+    const field = (screen, label, value) => this.btn(`booking_${screen}`, label, {
+      cls: 'kb-booking-field', sub: value, aria: `${label}, ${value}`, onClick: () => this.editBooking(screen),
+    });
+    const date = this.date ? `${this.date} · ${pad(this.hour)}시` : '날짜와 시간 선택';
+    const pax = this.data.passenger_types.filter((p) => this.pax[p.id])
+      .map((p) => `${p.label} ${this.pax[p.id]}명`).join(' · ');
+    return { title: '어디로 떠나볼까요?',
+      body: h('div', { class: 'booking-form' },
+        h('div', { class: 'booking-route' },
+          field('from', '출발역', this.from || '역 선택'),
+          h('span', { class: 'booking-arrow', 'aria-hidden': 'true' }, '→'),
+          field('to', '도착역', this.to || '역 선택')),
+        field('date', '가는 날', date),
+        field('pax', '인원', pax || '인원 선택'),
+        this.btn('booking_search', '열차 조회', { cls: 'kb-primary kb-booking-search', onClick: () => this.searchTrains() })),
+      foot: this.foot(() => this.go('task')) };
+  }
 
   v_task() {
     return { title: '원하시는 업무를 골라 주세요',
       body: h('div', { class: 'task-list' }, this.data.tasks.map((t) => this.btn(`task_${t.id}`, t.label, {
         cls: 'kb-huge', emoji: { buy: '🎫', find: '🔎', refund: '↩️' }[t.id],
-        onClick: () => this.go(t.id === 'buy' ? 'from' : 'find') }))),
+        onClick: () => this.go(t.id === 'buy' ? 'booking' : 'find') }))),
       foot: this.foot() };
   }
   v_find() {
@@ -922,10 +969,10 @@ export class TrainKiosk extends BaseKiosk {
     const main = this.data.stations.filter((s) => s.main);
     return { title: '출발역을 확인해 주세요',
       body: h('div', { class: 'station-wrap' },
-        h('div', { class: 'cur-sel' }, `출발역: ${this.from}`),
+        h('div', { class: 'cur-sel' }, `출발역: ${this.draft.from}`),
         h('div', { class: 'station-grid' }, main.map((s) => this.btn(`from_${s.name}`, s.name, {
-          cls: 'kb-station', selected: s.name === this.from, onClick: () => { this.from = s.name; this.render(); } })))),
-      foot: this.foot(() => this.go('task'), this.btn('from_ok', '다음', { cls: 'kb-primary', onClick: () => this.go('to') })) };
+          cls: 'kb-station', selected: s.name === this.draft.from, onClick: () => { this.draft.from = s.name; this.render(); } })))),
+      foot: this.foot(() => this.returnToBooking(), this.btn('from_ok', '선택 완료', { cls: 'kb-primary', onClick: () => this.returnToBooking({ from: this.draft.from }) })) };
   }
   v_to() {
     const main = this.data.stations.filter((s) => s.main);
@@ -933,10 +980,10 @@ export class TrainKiosk extends BaseKiosk {
       body: h('div', { class: 'station-wrap' },
         h('div', { class: 'cur-sel' }, `${this.from} → ?`),
         h('div', { class: 'station-grid' }, main.map((s) => this.btn(`to_${s.name}`, s.name, {
-          cls: 'kb-station', disabled: s.name === this.from, reason: 'same_station',
-          onClick: () => { this.to = s.name; this.go('date'); } })),
+          cls: 'kb-station', selected: s.name === this.to, disabled: s.name === this.from, reason: 'same_station',
+          onClick: () => this.returnToBooking({ to: s.name }) })),
         this.btn('to_all', '전체 역 보기 (가나다순)', { cls: 'kb-station kb-wide', emoji: '🔎', onClick: () => { this.allPage = 0; this.go('to_all'); } }))),
-      foot: this.foot(() => this.go('from')) };
+      foot: this.foot(() => this.returnToBooking()) };
   }
   v_to_all() {
     const all = [...this.data.stations].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
@@ -944,7 +991,8 @@ export class TrainKiosk extends BaseKiosk {
     return { title: '도착역을 골라 주세요 (전체)',
       body: h('div', { class: 'station-wrap' },
         h('div', { class: 'station-grid' }, all.slice(this.allPage * per, (this.allPage + 1) * per).map((s) => this.btn(`to_${s.name}`, s.name, {
-          cls: 'kb-station', disabled: s.name === this.from, reason: 'same_station', onClick: () => { this.to = s.name; this.go('date'); } }))),
+          cls: 'kb-station', selected: s.name === this.to, disabled: s.name === this.from, reason: 'same_station',
+          onClick: () => this.returnToBooking({ to: s.name }) }))),
         h('div', { class: 'pager' },
           this.btn('page_prev', '◀ 이전', { cls: 'kb-page', disabled: this.allPage === 0, reason: 'first_page', onClick: () => { this.allPage -= 1; this.render(); } }),
           h('span', { class: 'page-no' }, `${this.allPage + 1} / ${pages}`),
@@ -962,7 +1010,8 @@ export class TrainKiosk extends BaseKiosk {
       const dt = new Date(first.getFullYear(), first.getMonth(), d); const iso = isoDate(dt);
       const tag = this.dayLabel(iso);
       cells.push(this.btn(`date_${iso}`, `${d}`, { cls: `kb-day${tag ? ' is-near' : ''}`, sub: tag, aria: `${first.getMonth() + 1}월 ${d}일${tag ? ` (${tag})` : ''}`,
-        disabled: dt < t || dt > limit, reason: dt < t ? 'past' : 'too_far', onClick: () => { this.date = iso; this.go('time'); } }));
+        selected: iso === this.draft.date, disabled: dt < t || dt > limit, reason: dt < t ? 'past' : 'too_far',
+        onClick: () => { this.draft.date = iso; this.go('time'); } }));
     }
     return { title: '출발 날짜를 골라 주세요',
       body: h('div', { class: 'cal' },
@@ -972,26 +1021,34 @@ export class TrainKiosk extends BaseKiosk {
           this.btn('month_next', '▶', { cls: 'kb-page', aria: '다음 달', disabled: this.monthOffset >= 1, reason: 'last_page', onClick: () => { this.monthOffset += 1; this.render(); } })),
         h('div', { class: 'cal-week' }, ['일', '월', '화', '수', '목', '금', '토'].map((w) => h('span', {}, w))),
         h('div', { class: 'cal-grid' }, cells)),
-      foot: this.foot(() => this.go('to')) };
+      foot: this.foot(() => this.returnToBooking()) };
+  }
+  availableHours(date) {
+    const first = this.dayLabel(date) === '오늘' ? Math.max(5, this.now().getHours()) : 5;
+    return Array.from({ length: Math.max(0, 23 - first) }, (_, i) => first + i);
   }
   v_time() {
-    const isToday = this.dayLabel(this.date) === '오늘'; const nowH = this.now().getHours();
+    const date = this.draft.date;
+    const available = this.availableHours(date);
     const hours = []; for (let x = 5; x <= 22; x += 1) hours.push(x);
     return { title: '출발 시간을 골라 주세요',
-      body: h('div', { class: 'time-wrap' }, h('div', { class: 'cur-sel' }, `${this.from} → ${this.to} · ${this.date} (${this.dayLabel(this.date) || ''})`),
+      body: h('div', { class: 'time-wrap' }, h('div', { class: 'cur-sel' }, date),
+        !available.length ? h('p', { class: 'cur-sel' }, '남은 시간대가 없어요. 이전을 눌러 날짜를 바꿔 주세요.') : null,
         h('div', { class: 'time-grid' }, hours.map((x) => this.btn(`hour_${pad(x)}`, `${pad(x)}시`, {
           cls: 'kb-time', aria: `${pad(x)}시 (${x < 12 ? '오전' : '오후'} ${x <= 12 ? x : x - 12}시)`,
-          disabled: isToday && x < nowH, reason: 'past', onClick: () => { this.hour = x; this.go('pax'); } })))),
+          selected: date === this.date && x === this.hour, disabled: !available.includes(x), reason: 'past',
+          onClick: () => this.returnToBooking({ date, hour: x }) })))),
       foot: this.foot(() => this.go('date')) };
   }
   v_pax() {
+    const pax = this.draft.pax;
     const rows = this.data.passenger_types.map((p) => h('div', { class: 'pax-row' },
       h('div', { class: 'pax-label' }, p.label, h('span', { class: 'pax-note' }, p.note)),
-      this.btn(`pax_${p.id}_minus`, '−', { cls: 'kb-qty', aria: `${p.label} 빼기`, disabled: this.pax[p.id] <= 0, reason: 'min_qty', onClick: () => { this.pax[p.id] -= 1; this.render(); } }),
-      h('span', { class: 'qty' }, `${this.pax[p.id]}명`),
-      this.btn(`pax_${p.id}_plus`, '+', { cls: 'kb-qty', aria: `${p.label} 더하기`, disabled: this.paxTotal() >= 9, reason: 'max_qty', onClick: () => { this.pax[p.id] += 1; this.render(); } })));
+      this.btn(`pax_${p.id}_minus`, '−', { cls: 'kb-qty', aria: `${p.label} 빼기`, disabled: pax[p.id] <= 0, reason: 'min_qty', onClick: () => { pax[p.id] -= 1; this.render(); } }),
+      h('span', { class: 'qty' }, `${pax[p.id]}명`),
+      this.btn(`pax_${p.id}_plus`, '+', { cls: 'kb-qty', aria: `${p.label} 더하기`, disabled: this.paxTotal(pax) >= 9, reason: 'max_qty', onClick: () => { pax[p.id] += 1; this.render(); } })));
     return { title: '인원을 골라 주세요', body: h('div', { class: 'pax' }, rows),
-      foot: this.foot(() => this.go('time'), this.btn('pax_ok', '열차 조회', { cls: 'kb-primary', disabled: this.paxTotal() < 1, reason: 'no_pax', onClick: () => this.go('trains') })) };
+      foot: this.foot(() => this.returnToBooking(), this.btn('pax_ok', '선택 완료', { cls: 'kb-primary', disabled: this.paxTotal(pax) < 1, reason: 'no_pax', onClick: () => this.returnToBooking({ pax }) })) };
   }
   trainList() {
     const st = this.st[this.to]; const base = this.hour * 60;
@@ -1016,7 +1073,7 @@ export class TrainKiosk extends BaseKiosk {
         list.map((t) => this.btn(`train_${t.no}`, `${t.label} ${t.no}  ${hhmm(t.dep)} → ${hhmm(t.arr)}  ${Math.floor(t.dur / 60)}시간 ${t.dur % 60}분  ${t.soldout ? '매진' : won(t.price)}`, {
           cls: `kb-train type-${t.type}`, aria: `${t.label} ${t.no}번 ${hhmm(t.dep)} 출발 ${hhmm(t.arr)} 도착${t.soldout ? ' 매진' : ''}`,
           disabled: t.soldout || t.past, reason: t.soldout ? 'soldout' : 'past', onClick: () => { this.train = t; this.seats = []; this.go('seat_mode'); } }))),
-      foot: this.foot(() => this.go('pax')) };
+      foot: this.foot(() => this.returnToBooking()) };
   }
   v_seat_mode() {
     return { title: '좌석을 어떻게 고를까요?',
@@ -1085,8 +1142,14 @@ export class TrainKiosk extends BaseKiosk {
       pax: { ...this.pax }, seats: [...this.seats] };
   }
   extraSnapshot() {
-    return { selection: { from: this.from, to: this.to, date: this.date ? `${this.date} (${this.dayLabel(this.date) || ''})` : null,
-      hour: this.hour, pax: { ...this.pax }, train: this.train ? `${this.train.label} ${this.train.no} ${hhmm(this.train.dep)}` : null, seats: [...this.seats] } };
+    const date = ['date', 'time'].includes(this.screen) ? this.draft.date : this.date;
+    const day = date && this.dayLabel(date);
+    return { selection: {
+      from: this.screen === 'from' ? this.draft.from : this.from, to: this.to,
+      date: day ? `${date} (${day})` : date, hour: date === this.date ? this.hour : null,
+      pax: { ...(this.screen === 'pax' ? this.draft.pax : this.pax) },
+      train: this.train ? `${this.train.label} ${this.train.no} ${hhmm(this.train.dep)}` : null, seats: [...this.seats],
+    } };
   }
 
   targetDate() { const t = this.today(); if (this.mission.check.date === 'tomorrow') t.setDate(t.getDate() + 1); return isoDate(t); }
@@ -1113,19 +1176,26 @@ export class TrainKiosk extends BaseKiosk {
   suggestNext() {
     const c = this.mission?.check; if (!c) return null;
     const s = this.screen; const want = this.targetDate();
-    const order = ['task', 'from', 'to', 'to_all', 'date', 'time', 'pax', 'trains', 'seat_mode', 'seat_map', 'confirm'];
-    const idx = order.indexOf(s);
-    if (idx > order.indexOf('to_all') && this.to !== c.to) return { id: 'back', why: '도착역이 미션과 다름' };
-    if (idx > order.indexOf('date') && this.date !== want) return { id: 'back', why: '날짜가 미션과 다름' };
-    if (idx > order.indexOf('time') && this.hour !== null && c.period && (c.period === 'am') !== (this.hour < 12)) return { id: 'back', why: '시간대가 미션과 다름' };
-    if (idx > order.indexOf('pax') && !this.paxOk()) return { id: 'back', why: '인원이 미션과 다름' };
+    const correction =
+      this.from !== '서울' ? { id: 'booking_from', why: '출발역은 서울' } :
+      this.to !== c.to ? { id: 'booking_to', why: '미션의 도착역 선택' } :
+      this.date !== want || this.hour === null || (c.period && (c.period === 'am') !== (this.hour < 12))
+        ? { id: 'booking_date', why: '미션의 날짜와 시간 선택' } :
+      !this.paxOk() ? { id: 'booking_pax', why: '미션의 인원 선택' } : null;
+    if (correction && ['trains', 'seat_mode', 'seat_map', 'confirm'].includes(s)) {
+      return { id: 'back', why: correction.why };
+    }
     switch (s) {
       case 'attract': return { id: 'attract', why: '시작하기' };
       case 'task': return { id: 'task_buy', why: '표 사기' };
+      case 'booking': return correction || { id: 'booking_search', why: '조회 조건이 미션과 같음' };
       case 'find': return { id: 'back', why: '예약한 표가 없음' };
-      case 'from': return this.from === '서울' ? { id: 'from_ok', why: '출발역은 이미 서울' } : { id: 'from_서울', why: '출발역은 서울' };
-      case 'to': return this.st[c.to].main ? { id: `to_${c.to}`, why: '미션의 도착역' } : { id: 'to_all', why: '목록에 없는 역' };
+      case 'from': return this.draft.from === '서울' ? { id: 'from_ok', why: '출발역은 이미 서울' } : { id: 'from_서울', why: '출발역은 서울' };
+      case 'to':
+        if (this.from === c.to) return { id: 'back', why: '출발역과 도착역은 달라야 함' };
+        return this.st[c.to].main ? { id: `to_${c.to}`, why: '미션의 도착역' } : { id: 'to_all', why: '목록에 없는 역' };
       case 'to_all': {
+        if (this.from === c.to) return { id: 'back', why: '출발역과 도착역은 달라야 함' };
         const all = [...this.data.stations].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
         const pg = Math.floor(all.findIndex((x) => x.name === c.to) / 12);
         return pg > this.allPage ? { id: 'page_next', why: '다음 쪽에 있음' } : pg < this.allPage ? { id: 'page_prev', why: '이전 쪽에 있음' } : { id: `to_${c.to}`, why: '미션의 도착역' };
@@ -1136,14 +1206,21 @@ export class TrainKiosk extends BaseKiosk {
         if (off < this.monthOffset) return { id: 'month_prev', why: '이전 달' };
         return { id: `date_${want}`, why: c.date === 'tomorrow' ? '내일' : '오늘' };
       }
-      case 'time': return { id: `hour_${c.period === 'am' ? '09' : '14'}`, why: c.period === 'am' ? '오전 아무 시간' : '오후 아무 시간' };
+      case 'time': {
+        if (this.draft.date !== want) return { id: 'back', why: '날짜가 미션과 다름' };
+        const hours = this.availableHours(this.draft.date).filter((hour) => !c.period || (c.period === 'am') === (hour < 12));
+        const preferred = c.period === 'am' ? 9 : 14;
+        const hour = hours.includes(preferred) ? preferred : hours[0];
+        return hour === undefined ? { id: 'back', why: '미션에 맞는 남은 시간대가 없음' }
+          : { id: `hour_${pad(hour)}`, why: '미션에 맞는 시간대' };
+      }
       case 'pax': {
         const w = c.pax || {};
         for (const p of this.data.passenger_types) {
           const goal = w[p.id] || 0;
-          if (this.pax[p.id] < goal) return { id: `pax_${p.id}_plus`, why: `${p.label} ${goal}명` };
+          if (this.paxTotal(this.draft.pax) < 9 && this.draft.pax[p.id] < goal) return { id: `pax_${p.id}_plus`, why: `${p.label} ${goal}명` };
         }
-        for (const p of this.data.passenger_types) if (this.pax[p.id] > (w[p.id] || 0)) return { id: `pax_${p.id}_minus`, why: `${josa(p.label, '은', '는')} ${w[p.id] || 0}명` };
+        for (const p of this.data.passenger_types) if (this.draft.pax[p.id] > (w[p.id] || 0)) return { id: `pax_${p.id}_minus`, why: `${josa(p.label, '은', '는')} ${w[p.id] || 0}명` };
         return { id: 'pax_ok', why: '인원이 맞음' };
       }
       case 'trains': {
