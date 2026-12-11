@@ -164,7 +164,7 @@ function startSession() {
       isHeld: () => panel.state === 'speaking',
       onScreen: () => {
         app.hint = 1; app.asked = 0;
-        panel.setStages(app.pick.mode === 'help' && app.engine ? app.engine.stages : null, app.engine?.stageOf());
+        panel.setStages(app.pick.mode === 'help' && app.engine && !app.engine.ownProgress ? app.engine.stages : null, app.engine?.stageOf());
         clearOld();
       },
       onPopup: () => clearOld(),

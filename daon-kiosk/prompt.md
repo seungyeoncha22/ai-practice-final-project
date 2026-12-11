@@ -116,6 +116,15 @@ Do not offer live button actions, even if a previous screen is included.
   menu items when shown separately. A 샷 is a small serving of concentrated
   coffee. 연하게 means to make the coffee milder. 당도 is how sweet it is.
   디카페인 means 카페인을 줄인 커피. Explain a default as “그대로 두어도 되는 선택.”
+- Fast food: this kiosk copies a real burger-shop kiosk. Menu categories
+  are on the left; the order list is at the bottom; the red 결제 button is at
+  the bottom right. Choosing a burger opens “옵션을 선택해주세요”: each
+  필수 선택 section must be chosen before the next one appears, and
+  주문담기 adds it. 세트 선택's 버거만 is the same as 단품. 세트 디저트 is the
+  side dish and 세트 드링크 is the drink. Eating in or taking out is chosen
+  at payment, on one screen with three steps: STEP 1 포장/매장, STEP 2
+  할인/적립 (선택없음/결제하기 if not needed), STEP 3 결제 수단, then
+  선택완료. The bottom gray bar has 이전, 직원호출, 화면확대 and 음성안내.
 - Fast food: 단품 is the item by itself. 세트 is 버거·곁들임·음료를 묶은
   메뉴. 라지 세트 has larger sides and drinks where the screen indicates.
   사이드 means a small dish served with the burger. 제로콜라 is 콜라 with

@@ -47,23 +47,26 @@
       "choices": [
         {
           "id": "single",
-          "label": "단품",
-          "add": 0
+          "label": "버거만",
+          "add": 0,
+          "emoji": "🍔"
         },
         {
           "id": "set",
-          "label": "세트 (감자튀김 M + 음료 M)",
-          "add": 2500
+          "label": "세트",
+          "add": 2500,
+          "emoji": "🍔🍟"
         },
         {
           "id": "large_set",
-          "label": "라지 세트 (감자튀김 L + 음료 L)",
-          "add": 3300
+          "label": "라지 세트",
+          "add": 3300,
+          "emoji": "🍔🍟🥤"
         }
       ]
     },
     "side_change": {
-      "label": "사이드",
+      "label": "세트 디저트",
       "question": "사이드를 골라 주세요",
       "when": {
         "set_choice": [
@@ -74,39 +77,45 @@
       "choices": [
         {
           "id": "fries",
-          "label": "감자튀김 (기본)",
+          "label": "감자튀김",
           "add": 0,
-          "default": true
+          "default": true,
+          "emoji": "🍟"
         },
         {
           "id": "seasoned_fries",
           "label": "양념 감자",
-          "add": 500
+          "add": 500,
+          "emoji": "🌶️"
         },
         {
           "id": "cheese_stick",
           "label": "치즈스틱",
-          "add": 400
+          "add": 400,
+          "emoji": "🧀"
         },
         {
           "id": "coleslaw",
           "label": "코울슬로",
-          "add": 0
+          "add": 0,
+          "emoji": "🥗"
         },
         {
           "id": "onion_ring",
           "label": "어니언링",
-          "add": 600
+          "add": 600,
+          "emoji": "🧅"
         },
         {
           "id": "truffle_fries",
           "label": "트러플 감자튀김",
-          "add": 1200
+          "add": 1200,
+          "emoji": "🍟"
         }
       ]
     },
     "drink_change": {
-      "label": "음료",
+      "label": "세트 드링크",
       "question": "음료를 골라 주세요",
       "when": {
         "set_choice": [
@@ -117,98 +126,114 @@
       "choices": [
         {
           "id": "cola",
-          "label": "콜라 (기본)",
+          "label": "콜라",
           "add": 0,
-          "default": true
+          "default": true,
+          "emoji": "🥤"
         },
         {
           "id": "zero_cola",
           "label": "제로콜라",
-          "add": 0
+          "add": 0,
+          "emoji": "🥤"
         },
         {
           "id": "cider",
           "label": "사이다",
-          "add": 0
+          "add": 0,
+          "emoji": "🫧"
         },
         {
           "id": "zero_cider",
           "label": "제로사이다",
-          "add": 0
+          "add": 0,
+          "emoji": "🫧"
         },
         {
           "id": "fanta",
           "label": "환타 오렌지",
-          "add": 0
+          "add": 0,
+          "emoji": "🍊"
         },
         {
           "id": "americano",
           "label": "아메리카노",
-          "add": 300
+          "add": 300,
+          "emoji": "☕"
         },
         {
           "id": "orange_juice",
           "label": "오렌지주스",
-          "add": 700
+          "add": 700,
+          "emoji": "🧃"
         },
         {
           "id": "shake",
           "label": "쿠키 쉐이크",
-          "add": 1500
+          "add": 1500,
+          "emoji": "🥛"
         }
       ]
     },
     "burger_opt": {
-      "label": "추가·빼기",
+      "label": "토핑 추가·빼기",
       "question": "재료를 추가하거나 뺄까요?",
       "multi": true,
       "choices": [
         {
           "id": "patty",
           "label": "패티 추가",
-          "add": 1800
+          "add": 1800,
+          "emoji": "🥩"
         },
         {
           "id": "cheese",
           "label": "치즈 추가",
-          "add": 500
+          "add": 500,
+          "emoji": "🧀"
         },
         {
           "id": "bacon",
           "label": "베이컨 추가",
-          "add": 900
+          "add": 900,
+          "emoji": "🥓"
         },
         {
           "id": "no_onion",
           "label": "양파 빼기",
-          "add": 0
+          "add": 0,
+          "emoji": "🧅"
         },
         {
           "id": "no_pickle",
           "label": "피클 빼기",
-          "add": 0
+          "add": 0,
+          "emoji": "🥒"
         },
         {
           "id": "no_sauce",
           "label": "소스 빼기",
-          "add": 0
+          "add": 0,
+          "emoji": "🫙"
         }
       ]
     },
     "drink_size": {
-      "label": "크기",
+      "label": "사이즈 선택",
       "question": "크기를 골라 주세요",
       "choices": [
         {
           "id": "m",
           "label": "M",
           "add": 0,
-          "default": true
+          "default": true,
+          "emoji": "🥤"
         },
         {
           "id": "l",
           "label": "L",
-          "add": 500
+          "add": 500,
+          "emoji": "🥤"
         }
       ]
     },
@@ -219,34 +244,39 @@
         {
           "id": "single",
           "label": "단품",
-          "add": 0
+          "add": 0,
+          "emoji": "🍔"
         },
         {
           "id": "set",
-          "label": "세트 (해시브라운 + 커피)",
-          "add": 1500
+          "label": "세트",
+          "add": 1500,
+          "emoji": "🍳☕"
         }
       ]
     },
     "kids_drink": {
-      "label": "음료",
+      "label": "세트 드링크",
       "question": "어린이 세트 음료를 골라 주세요",
       "choices": [
         {
           "id": "milk",
-          "label": "우유 (기본)",
+          "label": "우유",
           "add": 0,
-          "default": true
+          "default": true,
+          "emoji": "🥛"
         },
         {
           "id": "orange_juice",
           "label": "오렌지주스",
-          "add": 0
+          "add": 0,
+          "emoji": "🧃"
         },
         {
           "id": "cola",
           "label": "콜라",
-          "add": 0
+          "add": 0,
+          "emoji": "🥤"
         }
       ]
     }
@@ -962,7 +992,6 @@
       }
     }
   ],
-  "start_button": "주문하기",
   "point": true,
   "pay_methods": [
     {
@@ -986,7 +1015,16 @@
       "id": "ff_easy",
       "level": "쉬움",
       "goal": "불고기버거 단품 하나를 포장해 가세요",
-      "brief": [["🍔", "불고기버거 단품 1개"], ["🛍️", "포장하기"]],
+      "brief": [
+        [
+          "🍔",
+          "불고기버거 단품 1개 (세트 선택에서 버거만)"
+        ],
+        [
+          "🛍️",
+          "포장하기"
+        ]
+      ],
       "check": {
         "place": "takeout",
         "cart": [
@@ -1004,7 +1042,20 @@
       "id": "ff_normal",
       "level": "보통",
       "goal": "새우버거 세트를 음료는 제로콜라로 바꿔서 매장에서 드세요",
-      "brief": [["🍔", "새우버거 세트 1개"], ["🥤", "음료는 제로콜라"], ["🍽️", "매장에서 먹기"]],
+      "brief": [
+        [
+          "🍔",
+          "새우버거 세트 1개"
+        ],
+        [
+          "🥤",
+          "음료는 제로콜라"
+        ],
+        [
+          "🍽️",
+          "매장에서 먹기"
+        ]
+      ],
       "check": {
         "place": "dine_in",
         "cart": [
@@ -1023,7 +1074,24 @@
       "id": "ff_hard",
       "level": "어려움",
       "goal": "손주와 함께: 크리스피 치킨버거 라지 세트(음료는 사이다), 어린이 세트, 치킨 너겟 4조각을 포장해 가세요",
-      "brief": [["🍔", "크리스피 치킨버거 라지 세트 (음료는 사이다)"], ["🧒", "어린이 세트 1개"], ["🍗", "치킨 너겟 4조각"], ["🛍️", "포장하기"]],
+      "brief": [
+        [
+          "🍔",
+          "크리스피 치킨버거 라지 세트 (음료는 사이다)"
+        ],
+        [
+          "🧒",
+          "어린이 세트 1개"
+        ],
+        [
+          "🍗",
+          "치킨 너겟 4조각"
+        ],
+        [
+          "🛍️",
+          "포장하기"
+        ]
+      ],
       "check": {
         "place": "takeout",
         "cart": [
@@ -1046,5 +1114,7 @@
         ]
       }
     }
-  ]
+  ],
+  "style": "burger",
+  "card_guide": true
 }

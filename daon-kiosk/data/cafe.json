@@ -1095,6 +1095,7 @@
     ]
   },
   "point": true,
+  "card_guide": true,
   "pay_methods": [
     {
       "id": "card",
