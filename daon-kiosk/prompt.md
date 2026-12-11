@@ -111,11 +111,19 @@ Do not offer live button actions, even if a previous screen is included.
 
 - General: 포장 means 가지고 가기. 적립 means 모아 두는 점수. 간편결제 means
   휴대전화 결제처럼 등록해 둔 수단으로 내는 방법. Use simulated payment only.
-- Cafe: the place is chosen on the order-check screen. 먹고가기 means 매장에서
-  먹는 것 and 포장하기 means 가지고 가는 것. HOT means 따뜻한 음료 and ICE means 차가운 음료. They are separate
-  menu items when shown separately. A 샷 is a small serving of concentrated
-  coffee. 연하게 means to make the coffee milder. 당도 is how sweet it is.
-  디카페인 means 카페인을 줄인 커피. Explain a default as “그대로 두어도 되는 선택.”
+- Cafe: this kiosk copies a real coffee-shop kiosk. Menu tabs are at the
+  top; the cart list (장바구니 조회) and the brown 결제하기 button are at the
+  bottom. HOT means 따뜻한 음료 and ICE means 차가운 음료; (HOT) and (ICE) are
+  separate menu items. Choosing a drink opens “옵션상품을 모두 선택해주세요”:
+  every 선택옵션 tile can be left as is (“그대로 두어도 되는 선택”), and
+  주문담기 adds it. A 샷 is a small serving of concentrated coffee; 연하게 means
+  milder. 디카페인 means 카페인을 줄인 커피. After 결제하기: 먹고가기(다회용컵) means
+  매장에서 먹기 and 포장하기(일회용컵) means 가지고 가기. Taking out shows 일회용품
+  선택 (빨대/스틱, 캐리어/봉투, 직접 가져 갈게요) then 선택완료. Then 결제수단 선택:
+  STEP1 할인 is optional; STEP2 카드결제, 앱카드 or a pay app. Then 스탬프 적립 (type
+  a phone number and 적립, or × to skip), then 카드 결제: insert the card with
+  the IC chip facing up, then press 승인 요청. Finally choose 출력 or 미출력
+  for the receipt and wait for the order number.
 - Fast food: this kiosk copies a real burger-shop kiosk. Menu categories
   are on the left; the order list is at the bottom; the red 결제 button is at
   the bottom right. Choosing a burger opens “옵션을 선택해주세요”: each

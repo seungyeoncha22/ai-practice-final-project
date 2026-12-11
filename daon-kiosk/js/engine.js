@@ -1,6 +1,8 @@
 // 다온 키오스크 엔진: 화면 그리기, 15초 힌트·30초 초기화 타이머, 사건 감지, 다음 단계 계산, 미션 판정.
 // 챗봇(서버)은 이 엔진이 만든 snapshot()을 읽기만 한다. 키오스크 조작은 사용자만 한다.
 
+import { art } from './art.js';
+
 export const won = (n) => `${n.toLocaleString('ko-KR')}원`;
 
 export function josa(word, withBatchim, without) {
@@ -442,7 +444,7 @@ class BaseKiosk {
   // ---------------- 챗봇에게 넘길 상태
   visibleButtons() {
     const root = this.root.getBoundingClientRect();
-    let els = [...this.root.querySelectorAll('[data-btn]')];
+    let els = [...this.root.querySelectorAll('[data-btn]')].filter((e) => !e.closest('[inert]')); // 뒤에 가려진 화면은 뺀다
     if (els.length > 50) els = els.filter((e) => !(e.dataset.btn.startsWith('seat_') && e.getAttribute('aria-disabled')));
     return els.map((e) => {
       const r = e.getBoundingClientRect();
@@ -840,6 +842,11 @@ export class OrderKiosk extends BaseKiosk {
       else out.push(`${josa(it.name, '을', '를')} ${have}개 담았어요 (${m.qty}개여야 해요)`);
     }
     for (const l of extra) if (!need.some(({ m }) => m.item === l.id)) out.push(`미션에 없는 ${josa(l.name, '이', '가')} 들어갔어요`);
+    for (const id of c.disposables || []) {
+      if (!this.disposables.includes(id)) out.push(`일회용품에서 '${this.data.disposables.choices.find((x) => x.id === id)?.label}'를 고르지 않았어요`);
+    }
+    if (c.point && !this.pointInfo) out.push('적립을 하지 않았어요');
+    if (c.pay && this.payMethod !== c.pay) out.push(`결제를 '${c.pay_label || c.pay}'(으)로 하지 않았어요`);
     return { ok: out.length === 0, mismatches: out };
   }
 
@@ -1586,8 +1593,9 @@ export class BurgerKiosk extends OrderKiosk {
       if (this.phoneOpen) return this.phone.length < 11 ? { id: 'key_1', why: '연습용이라 아무 숫자나 눌러 빈칸을 채우면 됨' } : { id: 'key_ok', why: '번호를 다 눌렀으니 확인' };
       if (lack || wrong) return { id: 'add_more', why: '주문 내역이 미션과 다름. 추가주문으로 메뉴 화면에 가서 고치기' };
       if (this.place !== c.place) return { id: `place_${c.place}`, why: 'STEP 1: 미션의 식사 장소' };
-      if (!this.disc) return { id: 'disc_none', why: 'STEP 2: 할인·적립은 안 해도 됨. 적립하고 싶다면 포인트 적립/사용' };
-      if (!this.paySel) return { id: 'paysel_card', why: 'STEP 3: 카드 결제' };
+      if (c.point && !this.pointInfo) return { id: 'disc_point', why: 'STEP 2: 미션에 포인트 적립이 있음' };
+      if (!this.disc) return { id: 'disc_none', why: 'STEP 2: 할인·적립은 안 해도 됨' };
+      if (this.paySel !== (c.pay || 'card')) return { id: `paysel_${c.pay || 'card'}`, why: `STEP 3: 미션의 결제수단 ${c.pay_label || '신용/체크카드'}` };
       return { id: 'pay_done', why: '세 단계를 다 골랐으니 선택완료' };
     }
     return super.suggestNext();
@@ -1605,7 +1613,396 @@ export class BurgerKiosk extends OrderKiosk {
   }
 }
 
+// ============================================================ 카페 (실제 커피 전문점 키오스크 화면을 본뜸)
+const MG_DISC = [['kt', 'KT VIP 초이스', '#e8424f'], ['tmem', 'T 멤버십', '#e5462e'], ['cjone', 'CJ ONE 포인트', '#7a52c7'],
+  ['kia', '기아멤버스', '#333'], ['skt', 'SKT 우주패스', '#5b4cd6'], ['coupon', '앱 연동 쿠폰', '#f5a623']];
+const MG_PAYS = [['kakao', '카카오페이', '#f7d417', 'easy'], ['payco', '페이코', '#e33d3d', 'easy'], ['naver', '네이버페이', '#2bb34a', 'easy'],
+  ['zero', '제로페이', '#2b6fd8', 'easy'], ['bc', 'BC페이북', '#e8505b', 'easy'], ['hana', '하나PAY', '#1aa39a', 'easy'],
+  ['kb', 'KB PAY', '#f2b705', 'easy'], ['ali', '알리페이/위챗페이', '#1677ff', 'easy'], ['mgift', '모바일상품권', '#ff8a00', 'gift', '교환권/금액권'],
+  ['prepaid', '선불카드', '#6b4226', 'card'], ['giftcard', '기프트카드', '#8e44ad', 'card'], ['hpoint', '포인트', '#16a085', 'easy', '20% 사용']];
+
+export class MegaKiosk extends OrderKiosk {
+  resetOrder() { super.resetOrder(); this.payMethod = null; this.payVia = null; this.cardIn = false; }
+  firstScreen() { return 'menu'; }
+  payScreen() { return 'pay_select'; }
+  pageOf() { return 0; }
+  get stages() { return ['메뉴 고르기', '주문 확인', '결제하기']; }
+  stageOf(s = this.screen) {
+    if (s === 'done') return 3;
+    if (['attract', 'menu', 'options'].includes(s)) return 0;
+    return ['confirm', 'disposables'].includes(s) ? 1 : 2;
+  }
+  voiceFor(s) {
+    return { card: '다음 그림과 같이 신용카드를 넣어 주세요.', stamp: '스탬프 적립을 원하시면 휴대폰 번호를 입력해 주세요.',
+      receipt: this.payMethod === 'card' ? '정상 승인되었습니다. 카드를 빼 주세요.' : null }[s];
+  }
+  renderCountdown() {
+    const el = this.root.querySelector('.k-count');
+    if (el) el.textContent = `${this.timerActive() ? Math.max(0, this.data.reset_sec - this.idle) : this.data.reset_sec}`;
+  }
+  pic(key, color) { const s = h('span', { class: 'mg-pic' }); s.innerHTML = art(key, color); return s; }
+  itemPic(it) { return it.cup ? this.pic(`cup_${it.cup}`, it.color) : h('span', { class: 'mg-pic mg-emoji' }, it.emoji); }
+  count() { return this.cart.reduce((s, l) => s + l.qty, 0); }
+
+  render() {
+    const s = this.screen;
+    let frame;
+    if (s === 'attract') {
+      this.title = '시작 화면';
+      frame = h('div', { class: 'k-frame mg screen-attract' }, h('div', { class: 'mg-attract' },
+        h('div', { class: 'mg-attract-store' }, this.data.name),
+        h('div', { class: 'mg-attract-art' }, this.pic('cup_ice', '#4a2a1a'), this.pic('cup_frappe', '#e8789a'), this.pic('cup_latte', '#c89a6a')),
+        h('div', { class: 'mg-attract-copy' }, '겨울 신메뉴 출시'),
+        this.btn('attract', '주문하시려면 화면을 터치해 주세요', { cls: 'mg-attract-btn', onClick: () => this.go('menu') })));
+    } else {
+      const modal = s === 'menu' ? null : this.modalView(s);
+      this.title = modal ? modal.title : '메뉴를 선택해 주세요';
+      const main = h('div', { class: 'mg-main' }, this.headView(), this.menuView());
+      if (modal) main.setAttribute('inert', '');
+      frame = h('div', { class: `k-frame mg screen-${s}` }, main, modal ? modal.el : null);
+    }
+    if (this.popup) frame.append(this.popupView());
+    if (this.toast) frame.append(h('div', { class: 'k-toast' }, this.toast));
+    this.root.replaceChildren(frame);
+    if (this.highlightId) this.highlight(this.highlightId);
+    this.renderCountdown();
+  }
+  headView() {
+    return h('div', { class: 'mg-head' },
+      h('div', { class: 'mg-head-row' },
+        this.btn('home', '처음으로', { cls: 'mg-pill', onClick: () => { this.resetOrder(); this.go('attract'); } }),
+        h('div', { class: 'mg-store' }, this.data.name),
+        this.btn('lang', 'LANGUAGE', { cls: 'mg-pill', onClick: () => this.flash('연습에서는 한국어만 쓸 수 있어요') })),
+      h('div', { class: 'mg-tabs' }, this.data.tabs.map((t) => this.btn(`tab_${t}`, t, {
+        cls: 'mg-tab', selected: t === this.tab, onClick: () => { this.tab = t; this.render(); } }))));
+  }
+  menuView() {
+    const grid = h('div', { class: 'mg-grid' }, this.itemsInTab(this.tab).map((it) => {
+      const av = this.available(it);
+      const b = this.btn(`item_${it.id}`, it.name, { cls: 'mg-item', sub: won(it.price), disabled: !av.ok, reason: av.reason, onClick: () => this.openItem(it) });
+      b.prepend(this.itemPic(it));
+      if (!av.ok) b.append(h('span', { class: 'mg-sold' }, av.reason === 'soldout' ? '품절' : '판매시간 아님'));
+      return b;
+    }));
+    const n = this.count();
+    const rows = this.cart.map((l, i) => h('div', { class: 'mg-row' },
+      h('span', { class: 'mg-row-name' }, l.name, l.labels.length ? h('small', {}, l.labels.join(', ')) : null),
+      h('span', { class: 'mg-qty' },
+        this.btn(`qty_minus_${i}`, '−', { cls: 'mg-round', aria: `${l.name} 빼기`, onClick: () => { if (l.qty > 1) l.qty -= 1; else this.cart.splice(i, 1); this.render(); } }),
+        h('b', {}, `${l.qty}개`),
+        this.btn(`qty_plus_${i}`, '+', { cls: 'mg-round', aria: `${l.name} 더하기`, onClick: () => { l.qty += 1; this.render(); } })),
+      h('span', { class: 'mg-row-price' }, won(l.unit * l.qty))));
+    const pay = this.btn('pay', '결제하기', { cls: 'mg-pay', disabled: !n, reason: 'empty_cart', onClick: () => this.go('confirm') });
+    pay.prepend(h('span', { class: 'mg-pay-price' }, n ? won(this.cartTotal()) : '0원'));
+    return h('div', { class: 'mg-menu' },
+      h('div', { class: 'mg-season' }, this.tab === this.data.start_tab ? this.data.season : this.tab),
+      grid,
+      h('div', { class: 'mg-cart' },
+        h('div', { class: 'mg-cart-left' },
+          h('div', { class: 'mg-cart-label' }, '장바구니 조회'),
+          h('div', { class: 'mg-cart-th' }, h('span', {}, '메뉴'), h('span', {}, '수량'), h('span', {}, '가격')),
+          h('div', { class: 'mg-cart-rows' }, rows)),
+        h('div', { class: 'mg-cart-right' },
+          h('div', { class: 'mg-timer-row' },
+            h('div', { class: 'mg-timer' }, h('div', {}, '남은시간'), h('div', {}, h('b', { class: 'k-count' }), ' 초')),
+            this.btn('clear_cart', '전체 삭제', { cls: 'mg-clear', disabled: !n, reason: 'empty_cart', onClick: () => { this.cart = []; this.render(); } })),
+          h('div', { class: 'mg-sel' }, h('span', {}, '선택한 상품'), h('b', {}, `${n}개`)),
+          pay)));
+  }
+
+  // ---- 창(모달)
+  mbox(title, body, { close, cls = '', sub } = {}) {
+    return h('div', { class: `mg-box ${cls}` },
+      h('div', { class: 'mg-box-head' }, h('div', {}, h('b', {}, title), sub ? h('small', {}, sub) : null),
+        close ? this.btn(close.id, '×', { cls: 'mg-x', aria: '닫기', onClick: close.fn }) : null),
+      h('div', { class: 'mg-box-body' }, body));
+  }
+  layer(...kids) { return h('div', { class: 'mg-dim' }, ...kids); }
+  modalView(s) {
+    const own = { options: 'mOptions', confirm: 'mConfirm', disposables: 'mConfirm', pay_select: 'mConfirm',
+      stamp: 'mStamp', card: 'mCard', paying: 'mPaying', receipt: 'mReceipt', done: 'mDone' }[s];
+    if (own) return this[own](s);
+    const v = this.view(s); // 앱카드 QR, 모바일상품권 화면
+    if (!v) return null;
+    return { title: v.title, el: this.layer(this.mbox(v.title, h('div', { class: 'mg-generic' }, v.body),
+      { close: { id: 'pay_back', fn: () => this.go('pay_select') }, cls: 'mg-box-mid' })) };
+  }
+
+  openItem(it) {
+    const opts = { ...(it.fixed || {}) };
+    for (const g of it.options || []) opts[g] = null;
+    this.pending = { item: it, opts, extras: [], qty: 1 };
+    if (!(it.options || []).length) { this.addPending(); return; }
+    this.go('options');
+  }
+  addPending() {
+    const { item, opts, extras, qty = 1 } = this.pending;
+    const key = JSON.stringify([item.id, opts, extras]);
+    super.addPending();
+    const l = this.cart.find((x) => x.key === key);
+    if (l && qty > 1) { l.qty += qty - 1; this.render(); }
+  }
+  mOptions() {
+    const p = this.pending; const it = p.item;
+    const chosen = (it.options || []).map((g) => this.groups[g].choices.find((c) => c.id === p.opts[g])).filter(Boolean);
+    const unit = this.linePrice(it, p.opts, p.extras);
+    const close = () => { this.pending = null; this.go('menu'); };
+    const head = h('div', { class: 'mg-oi' }, this.itemPic(it),
+      h('div', { class: 'mg-oi-info' },
+        h('div', { class: 'mg-oi-top' }, h('b', {}, it.name),
+          h('span', { class: 'mg-qty' },
+            this.btn('optqty_minus', '−', { cls: 'mg-round', aria: '수량 빼기', disabled: p.qty <= 1, reason: 'min_qty', onClick: () => { p.qty -= 1; this.render(); } }),
+            h('b', {}, `${p.qty}개`),
+            this.btn('optqty_plus', '+', { cls: 'mg-round', aria: '수량 더하기', onClick: () => { p.qty += 1; this.render(); } })),
+          h('span', { class: 'mg-orange mg-oi-price' }, won(unit * p.qty))),
+        it.desc ? h('p', {}, it.desc) : null));
+    const selbar = h('div', { class: 'mg-selbar' }, h('b', {}, '선택된 옵션'),
+      h('div', { class: 'mg-selpill' }, chosen.map((c) => c.label).join(', ')),
+      this.btn('opt_reset', '초기화', { cls: 'mg-pill', onClick: () => { for (const g of it.options) p.opts[g] = null; this.render(); } }));
+    const groups = it.options.map((g) => {
+      const grp = this.groups[g];
+      return h('div', { class: 'mg-og' }, h('div', { class: 'mg-og-title' }, grp.label),
+        h('div', { class: 'mg-og-row' }, h('div', { class: `mg-og-tag${grp.tip ? ' is-tip' : ''}` }, grp.tip ? '추천옵션' : '선택옵션'),
+          h('div', { class: 'mg-og-tiles' }, grp.choices.map((c) => {
+            const b = this.btn(`opt_${g}_${c.id}`, c.label, { cls: 'mg-tile', sub: `+${c.add.toLocaleString('ko-KR')}원`, aria: `${grp.label} ${c.label}`,
+              selected: p.opts[g] === c.id, onClick: () => { p.opts[g] = p.opts[g] === c.id ? null : c.id; this.render(); } });
+            b.prepend(this.pic(c.icon));
+            return b;
+          }))));
+    });
+    const body = h('div', { class: 'mg-opt' }, head, selbar, h('div', { class: 'mg-og-list' }, groups),
+      h('div', { class: 'mg-btns' },
+        this.btn('opt_cancel', '취소', { cls: 'mg-brown', onClick: close }),
+        this.btn('opt_add', '주문담기', { cls: 'mg-orange-btn', onClick: () => this.addPending() })));
+    const title = '선택하신 상품의 옵션상품을 모두 선택해주세요';
+    return { title, el: this.layer(this.mbox(title, body, { close: { id: 'opt_close', fn: close }, cls: 'mg-box-full' })) };
+  }
+
+  confirmBox() {
+    const rows = this.cart.map((l, i) => h('div', { class: 'mg-cf-row' }, h('span', { class: 'mg-orange' }, `${i + 1}`),
+      h('span', { class: 'mg-cf-name' }, l.name, l.labels.length ? h('small', {}, l.labels.join(', ')) : null),
+      h('span', {}, `${l.qty}개`), h('span', {}, `${(l.unit * l.qty).toLocaleString('ko-KR')} 원`)));
+    const pick = (id) => { this.place = id; this.go('disposables'); };
+    const body = h('div', { class: 'mg-cf' }, h('div', { class: 'mg-cf-list' }, rows),
+      h('p', { class: 'mg-red' }, '매장 이용 시 일회용컵 사용 불가'),
+      h('div', { class: 'mg-cf-sum' }, h('span', {}, '총 수량'), h('b', { class: 'mg-orange' }, `${this.count()}`), h('span', {}, '개'),
+        h('span', { class: 'mg-cf-gap' }, '총 결제금액'), h('b', { class: 'mg-orange' }, this.cartTotal().toLocaleString('ko-KR')), h('span', {}, '원')),
+      h('div', { class: 'mg-cf-btns' },
+        this.btn('confirm_back', '←', { cls: 'mg-brown', aria: '뒤로 (메뉴로)', onClick: () => this.go('menu') }),
+        this.btn('place_dine_in', '먹고가기', { cls: 'mg-yellow', sub: '(다회용컵)', selected: this.place === 'dine_in', onClick: () => pick('dine_in') }),
+        this.btn('place_takeout', '포장하기', { cls: 'mg-orange-btn', sub: '(일회용컵)', selected: this.place === 'takeout', onClick: () => pick('takeout') })));
+    return this.mbox('주문 세부 내역을 다시 한번 확인하여주세요', body, { close: { id: 'confirm_close', fn: () => this.go('menu') }, cls: 'mg-box-full' });
+  }
+  mConfirm(s) {
+    const box = this.confirmBox();
+    if (s === 'confirm') return { title: '주문 세부 내역을 다시 한번 확인하여주세요', el: this.layer(box) };
+    box.setAttribute('inert', '');
+    const top = s === 'disposables' ? this.disposablesBox() : this.payBox();
+    return { title: s === 'disposables' ? '일회용품 선택' : '결제수단 선택', el: this.layer(box, h('div', { class: 'mg-dim mg-dim-2' }, top)) };
+  }
+  disposablesBox() {
+    const toggle = (id) => { this.disposables = this.disposables.includes(id) ? this.disposables.filter((x) => x !== id) : [...this.disposables, id]; this.render(); };
+    const next = () => { this.phone = '010'; this.go('pay_select'); };
+    const rows = this.data.disposables.choices.map((c) => {
+      const on = this.disposables.includes(c.id);
+      const b = this.btn(`disp_${c.id}`, c.label, { cls: 'mg-check', selected: on, onClick: () => toggle(c.id) });
+      b.prepend(h('span', { class: 'mg-checkbox' }, on ? '✓' : ''), this.pic(c.icon));
+      return b;
+    });
+    return this.mbox('일회용품 선택', h('div', { class: 'mg-disp' }, rows,
+      h('div', { class: 'mg-btns' },
+        this.btn('disp_none', '선택안함', { cls: 'mg-gray', onClick: () => { this.disposables = []; next(); } }),
+        this.btn('disp_done', '선택완료', { cls: 'mg-orange-btn', disabled: !this.disposables.length, reason: 'choose_first', onClick: next }))),
+    { cls: 'mg-box-small' });
+  }
+  payBox() {
+    const choose = (via, kind) => { this.payVia = via; this.payMethod = kind; this.phone = '010'; this.go('stamp'); };
+    const disc = MG_DISC.map(([id, label, color]) => {
+      const b = this.btn(`disc_${id}`, label, { cls: 'mg-disc', onClick: () => this.flash('할인 대상 회원 정보가 없어요. 아래에서 결제수단을 선택해 주세요', 2000) });
+      b.prepend(this.pic('discount', color)); return b;
+    });
+    const big = [['card', '카드결제', '삼성페이/애플페이', 'card', 'card'], ['appcard', '앱카드', 'QR/바코드', 'appcard', 'easy']].map(([id, label, sub, icon, kind]) => {
+      const b = this.btn(`paysel_${id}`, label, { cls: 'mg-paybig', sub, onClick: () => choose(id, kind) });
+      b.prepend(this.pic(icon)); return b;
+    });
+    const small = MG_PAYS.map(([id, label, color, kind, sub]) => {
+      const b = this.btn(`paysel_${id}`, label, { cls: 'mg-paysmall', sub, onClick: () => choose(id, kind) });
+      b.prepend(this.pic(kind === 'gift' ? 'giftcon' : kind === 'card' ? 'prepaid' : 'pay', color)); return b;
+    });
+    const total = this.cartTotal().toLocaleString('ko-KR');
+    return this.mbox('결제수단 선택', h('div', { class: 'mg-pay-sel' },
+      h('div', { class: 'mg-step' }, h('span', {}, 'STEP1'), '할인수단을 선택해주세요'), h('div', { class: 'mg-disc-grid' }, disc),
+      h('div', { class: 'mg-step' }, h('span', {}, 'STEP2'), '결제수단을 선택해주세요'), h('div', { class: 'mg-paybig-row' }, big),
+      h('div', { class: 'mg-paysmall-grid' }, small),
+      h('div', { class: 'mg-pay-sum' }, h('span', {}, '주문금액'), h('b', {}, `${total}원`), h('span', { class: 'mg-red' }, '결제할 금액'), h('b', { class: 'mg-red' }, `${total}원`))),
+    { close: { id: 'paysel_close', fn: () => this.go('confirm') }, cls: 'mg-box-pay' });
+  }
+
+  goPay() { this.go({ card: 'card', easy: 'pay_easy', gift: 'pay_gift' }[this.payMethod] || 'card'); }
+  mStamp() {
+    const n = this.phone || '010';
+    const disp = n.length <= 3 ? `${n}-` : n.length <= 7 ? `${n.slice(0, 3)}-${n.slice(3)}` : `${n.slice(0, 3)}-${n.slice(3, 7)}-${n.slice(7)}`;
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '010', '0', '←'];
+    const pad = h('div', { class: 'mg-keys' }, keys.map((k) => this.btn(k === '←' ? 'key_del' : `key_${k}`, k, {
+      cls: 'mg-key', aria: k === '←' ? '지우기' : k, onClick: () => {
+        if (k === '010') this.phone = '010';
+        else if (k === '←') this.phone = this.phone.slice(0, -1);
+        else if (this.phone.length < 11) this.phone += k;
+        this.render();
+      } })));
+    const ok = () => {
+      const stamps = this.cart.filter((l) => this.items[l.id].cup).reduce((s, l) => s + l.qty, 0);
+      this.pointInfo = { who: `010-****-${this.phone.slice(7)}`, earned: stamps, total: 3 + stamps, stamp: true };
+      this.goPay(); this.flash(`스탬프 ${stamps}개가 적립되었어요`, 1500);
+    };
+    const body = h('div', { class: 'mg-stamp' }, h('div', { class: 'mg-stamp-num' }, disp), pad,
+      this.btn('key_ok', '적립', { cls: 'mg-orange-btn mg-stamp-ok', disabled: n.length < 11, reason: 'short_number', onClick: ok }),
+      h('p', {}, '입력하신 번호는 스탬프 적립, 혜택 제공을 위해 수집·이용됩니다. (연습용이라 아무 숫자나 눌러도 돼요)'));
+    return { title: '스탬프 적립', el: this.layer(this.mbox('스탬프 적립', body, {
+      sub: '앱 가입 시 적립된 스탬프 확인 및 사용 가능', cls: 'mg-box-stamp',
+      close: { id: 'stamp_skip', fn: () => { this.pointInfo = null; this.goPay(); } } })) };
+  }
+
+  // IC칩 방향 안내 + 카드 꽂는 곳 + 내 카드 (끌어다 놓기도 지원)
+  icParts(insert) {
+    const tip = this.cardPicked ? '카드를 잡았어요' : '내 카드 (눌러서 집기)';
+    const card = this.btn('card', tip, { cls: `cg-card${this.cardPicked ? ' is-picked' : ''}`, aria: '내 카드', onClick: () => { this.cardPicked = true; this.render(); } });
+    card.replaceChildren(h('span', { class: 'cg-chip' }), h('span', { class: 'cg-num' }, '1111  1111  1111  1111'), h('span', { class: 'cg-tip' }, tip));
+    const slot = this.btn('card_slot', '신용카드', { cls: 'cg-slot', aria: '카드 꽂는 곳', onClick: () => { if (this.cardPicked) insert(); else this.flash('먼저 카드를 눌러서 집어 주세요'); } });
+    slot.replaceChildren(h('span', { class: 'cg-slot-label' }, h('span', { class: 'cg-led' }), '신용카드'), h('span', { class: 'cg-mouth' }, h('span', {}, 'IC CARD')));
+    card.addEventListener('pointerdown', (e) => {
+      card.setPointerCapture(e.pointerId); card.classList.add('dragging');
+      const move = (ev) => { card.style.transform = `translate(${ev.clientX - e.clientX}px, ${ev.clientY - e.clientY}px)`; };
+      const up = (ev) => {
+        card.removeEventListener('pointermove', move); card.removeEventListener('pointerup', up);
+        card.classList.remove('dragging'); card.style.transform = '';
+        const r = slot.getBoundingClientRect();
+        if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) { this.activity(); insert(); }
+      };
+      card.addEventListener('pointermove', move); card.addEventListener('pointerup', up);
+    });
+    const help = h('div', { class: 'cg-help' },
+      h('div', { class: 'cg-mini' }, h('span', { class: 'cg-mini-chip' }), h('span', { class: 'cg-callout' }, 'IC칩', h('br'), '위쪽 방향')),
+      h('p', {}, 'IC칩을 위쪽으로 향하게 하여', h('br'), '신용카드 넣는 곳에 넣어 주세요.'));
+    return { help, slot, card };
+  }
+  mCard() {
+    const total = this.cartTotal().toLocaleString('ko-KR');
+    const insert = () => { this.cardPicked = false; this.cardIn = true; this.render(); };
+    let pic;
+    if (this.cardIn) {
+      pic = h('div', { class: 'card-area card-guide mg-card-pic' },
+        h('div', { class: 'cg-slot is-static is-in' }, h('span', { class: 'cg-slot-label' }, h('span', { class: 'cg-led' }), '신용카드'),
+          h('span', { class: 'cg-mouth' }, h('span', {}, 'IC CARD'))),
+        h('div', { class: 'cg-inserted' }, '💳 카드가 꽂혔어요. 위의 [승인 요청]을 눌러 주세요'));
+    } else {
+      const { help, slot, card } = this.icParts(insert);
+      pic = h('div', { class: 'card-area card-guide mg-card-pic' }, help, h('div', { class: 'mg-card-row' }, slot, h('div', { class: 'cg-arrow' }, '◀'), card));
+    }
+    const back = () => { this.cardIn = false; this.cardPicked = false; this.go('pay_select'); };
+    const row = (k, v, cls = '') => h('div', { class: 'mg-cr' }, h('span', {}, k), h('b', { class: cls }, v));
+    const body = h('div', { class: 'mg-cardpay' },
+      row('총 결제금액', `${total}원`, 'mg-red'), row('할부개월', '일시불'), row('카드번호', this.cardIn ? '1111-****-****-1111' : ''),
+      h('div', { class: 'mg-btns mg-btns-card' },
+        this.btn('card_cancel', '취소', { cls: 'mg-black', onClick: back }),
+        this.btn('card_approve', '승인 요청', { cls: 'mg-orange-btn', disabled: !this.cardIn, reason: 'insert_card_first', onClick: () => {
+          this.screen = 'paying'; this.render();
+          setTimeout(() => { if (this.screen === 'paying') this.go('receipt'); }, 1800);
+        } })),
+      h('p', { class: 'mg-card-note' }, '다음 그림과 같이 신용/체크카드를 넣어주세요.', h('br'), '(삼성페이는 카드 리더기에, 애플페이는 NFC 리더기에 휴대폰을 터치해주세요.)'),
+      pic);
+    return { title: '카드 결제(간편 결제)', el: this.layer(this.mbox('카드 결제(간편 결제)', body, { close: { id: 'card_close', fn: back }, cls: 'mg-box-card' })) };
+  }
+  mPaying() {
+    const v = this.v_paying();
+    return { title: v.title, el: this.layer(this.mbox(v.title, v.body, { cls: 'mg-box-small' })) };
+  }
+  mReceipt() {
+    this.orderNo = this.orderNo || 1 + (hash(String(Date.now())) % 99);
+    return { title: '영수증을 출력하시겠습니까?', el: this.layer(this.mbox('', h('div', { class: 'mg-receipt' },
+      h('p', {}, '[정상승인]'), h('p', {}, '영수증을 출력하시겠습니까?'), h('p', { class: 'mg-orange' }, `${this.orderNo}`),
+      this.payMethod === 'card' ? h('p', { class: 'mg-red' }, '카드를 빼 주세요') : null,
+      h('div', { class: 'mg-btns' },
+        this.btn('receipt_yes', '출력', { cls: 'mg-black', onClick: () => this.finish() }),
+        this.btn('receipt_no', '미출력', { cls: 'mg-orange-btn', onClick: () => this.finish() }))), { cls: 'mg-box-small' })) };
+  }
+  doneTitle() { return '주문이 완료되었습니다'; }
+  doneBody() {
+    return [h('div', { class: 'mg-done-label' }, '주문번호'), h('div', { class: 'mg-done-no' }, `${this.orderNo}`),
+      h('p', {}, '번호가 불리면 픽업대에서 받아 가세요'),
+      this.pointInfo ? h('p', { class: 'mg-orange' }, `스탬프 ${this.pointInfo.earned}개 적립 (모은 스탬프 ${this.pointInfo.total}개)`) : null];
+  }
+  mDone() { return { title: this.doneTitle(), el: this.layer(this.mbox(this.doneTitle(), h('div', { class: 'mg-done' }, this.doneBody()), { cls: 'mg-box-small' })) }; }
+  orderSummary() {
+    const s = super.orderSummary();
+    s.point = this.pointInfo ? `스탬프 ${this.pointInfo.earned}개 적립` : '적립 안 함';
+    s.payment = this.payVia ? [...MG_PAYS, ['card', '카드결제'], ['appcard', '앱카드']].find((x) => x[0] === this.payVia)?.[1] : null;
+    return s;
+  }
+  extraSnapshot() {
+    const s = super.extraSnapshot();
+    s.current_tab = this.screen === 'menu' ? this.tab : null;
+    s.all_menu_names = this.data.items.map((it) => {
+      const av = this.available(it);
+      return `${it.name} — 위쪽 '${this.tabOf(it)[0]}' 탭${av.ok ? '' : ' (품절)'}`;
+    });
+    s.selection = { ...s.selection, place: this.place, payment: this.payVia, stamp_phone_digits: this.phone?.length || 0, card_inserted: this.cardIn };
+    return s;
+  }
+
+  suggestNext() {
+    const c = this.mission?.check; if (!c) return null;
+    if (this.popup) return { id: 'popup_no', why: '미션에 필요 없는 추가 권유' };
+    const s = this.screen;
+    if (s === 'attract') return { id: 'attract', why: '화면을 눌러 시작' };
+    const { need, extra } = this.missionState();
+    const lack = need.find((x) => x.have < x.m.qty);
+    const wrong = extra.length || need.some((x) => x.have > x.m.qty);
+    if (s === 'options') return this.suggestOption(lack);
+    if (s === 'menu') {
+      for (let i = 0; i < this.cart.length; i += 1) {
+        const l = this.cart[i]; const m = c.cart.find((x) => this.lineMatches(l, x));
+        if (!m) return { id: `qty_minus_${i}`, why: '미션에 없거나 옵션이 다른 메뉴. 장바구니에서 − 를 눌러 빼기' };
+        const have = need.find((x) => x.m === m).have;
+        if (have > m.qty) return { id: `qty_minus_${i}`, why: '수량이 많음' };
+        if (have < m.qty) return { id: `qty_plus_${i}`, why: '같은 메뉴를 하나 더. 장바구니의 + 누르기' };
+      }
+      if (!lack) return { id: 'pay', why: '다 담았으니 오른쪽 아래 결제하기' };
+      const it = this.items[lack.m.item]; const tabs = this.tabOf(it);
+      if (!tabs.includes(this.tab)) return { id: `tab_${tabs[0]}`, why: `${josa(it.name, '은', '는')} 위쪽 '${tabs[0]}' 탭에 있음` };
+      return { id: `item_${it.id}`, why: '미션 메뉴' };
+    }
+    if (s === 'confirm') return lack || wrong ? { id: 'confirm_back', why: '주문 내역이 미션과 다름. 메뉴로 돌아가 고치기' } : { id: `place_${c.place}`, why: '미션의 식사 장소' };
+    if (s === 'disposables') {
+      const want = c.disposables || [];
+      const miss = want.find((x) => !this.disposables.includes(x));
+      if (miss) return { id: `disp_${miss}`, why: '미션에서 필요한 일회용품' };
+      return want.length ? { id: 'disp_done', why: '골랐으니 선택완료' } : { id: 'disp_none', why: '필요한 것이 없으면 선택안함' };
+    }
+    if (s === 'pay_select') return { id: { card: 'paysel_card', easy: 'paysel_appcard', gift: 'paysel_mgift' }[c.pay || 'card'], why: `미션의 결제수단: ${c.pay_label || '카드결제'}. 할인(STEP1)은 안 해도 됨` };
+    if (s === 'stamp') {
+      if (!c.point) return { id: 'stamp_skip', why: '적립은 안 해도 됨. 오른쪽 위 × 로 닫기' };
+      return this.phone.length < 11 ? { id: 'key_1', why: '연습용이라 아무 숫자나 눌러 번호를 채우면 됨' } : { id: 'key_ok', why: '번호를 다 눌렀으니 적립' };
+    }
+    if (s === 'card') return this.cardIn ? { id: 'card_approve', why: '카드를 꽂았으니 승인 요청' } : this.cardPicked ? { id: 'card_slot', why: '카드 꽂기' } : { id: 'card', why: '카드 집기' };
+    return { pay_easy: { id: 'easy_scan', why: '연습용 QR 코드 스캔' }, pay_gift: { id: 'gift_scan', why: '연습용 상품권 바코드 스캔' }, receipt: { id: 'receipt_no', why: '둘 다 괜찮음' } }[s] || null;
+  }
+  suggestOption(lack) {
+    const p = this.pending; if (!p) return null;
+    const m = lack && lack.m.item === p.item.id ? lack.m : this.mission.check.cart.find((x) => x.item === p.item.id);
+    if (!m) return { id: 'opt_cancel', why: '미션에 없는 메뉴' };
+    for (const g of p.item.options || []) {
+      const want = m.opts?.[g] ?? null;
+      if (p.opts[g] !== want) return want ? { id: `opt_${g}_${want}`, why: '미션의 옵션' } : { id: `opt_${g}_${p.opts[g]}`, why: '미션에 없는 옵션이라 한 번 더 눌러 빼기' };
+    }
+    const left = lack && lack.m === m ? m.qty - lack.have : 1;
+    if (p.qty < left) return { id: 'optqty_plus', why: `${left}개가 필요해서 수량 + 누르기` };
+    return { id: 'opt_add', why: '옵션이 맞으니 주문담기' };
+  }
+}
+
 export function createKiosk(root, data, opts) {
   if (data.type === 'train') return new TrainKiosk(root, data, opts);
+  if (data.style === 'mega') return new MegaKiosk(root, data, opts);
   return data.style === 'burger' ? new BurgerKiosk(root, data, opts) : new OrderKiosk(root, data, opts);
 }
