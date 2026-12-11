@@ -347,4 +347,44 @@ button { font-family: inherit; cursor: pointer; }
 .brief-list:has(.brief-row:nth-child(4)) { gap: calc(1.4 * var(--u)); }
 .brief-list:has(.brief-row:nth-child(4)) .brief-row { padding: calc(1 * var(--u)) calc(3 * var(--u)); font-size: calc(4.4 * var(--u)); }
 .brief { gap: calc(2 * var(--u)); }
+
+.booking-form {
+  display: grid;
+  gap: calc(1.8 * var(--u));
+  padding: calc(2 * var(--u));
+  border-radius: calc(2.5 * var(--u));
+  background: var(--brand-soft);
+  overflow: auto;
+}
+.booking-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: calc(1.4 * var(--u));
+}
+.booking-arrow {
+  color: var(--brand);
+  font-size: clamp(22px, calc(5 * var(--u)), 38px);
+  font-weight: 800;
+}
+.kb-booking-field {
+  width: 100%;
+  min-height: max(62px, calc(11 * var(--u)));
+  padding: calc(1.2 * var(--u));
+  background: white;
+  border-color: var(--brand);
+  font-size: clamp(16px, calc(3.4 * var(--u)), 25px);
+}
+.kb-booking-field .kb-sub {
+  color: #172536;
+  font-size: clamp(19px, calc(4.4 * var(--u)), 32px);
+  font-weight: 800;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.kb-booking-search {
+  width: 100%;
+  min-height: max(60px, calc(12 * var(--u)));
+  font-size: clamp(22px, calc(5 * var(--u)), 36px);
+}
 .kb-wide { grid-column: 1 / -1; }
