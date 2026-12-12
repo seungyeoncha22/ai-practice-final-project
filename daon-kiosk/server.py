@@ -364,10 +364,14 @@ async def coach(client: AsyncOpenAI, request: ChatRequest, said: str) -> ChatRep
 
     for turn in range(3):
         available_tools = list(tools.values()) if turn < 2 else []
+        # 힌트 3단계에서는 말만 하고 강조를 빠뜨리는 일이 잦았다(평가 58~61%). 첫 턴에 강조를 반드시 부르게 한다.
+        # 고를 수 있는 버튼은 여전히 지금 보이는 버튼(enum)뿐이고, 서버가 다시 검증한다.
+        force = turn == 0 and "highlight_button" in tools
         response = await client.responses.create(
             model=os.getenv("OPENAI_CHAT_MODEL", "gpt-4.1-mini"),
             instructions=PROMPT, input=conversation, store=False,
             text={"format": output_format}, tools=available_tools,
+            tool_choice={"type": "function", "name": "highlight_button"} if force else "auto",
             parallel_tool_calls=False, max_output_tokens=400,
         )
         calls = [item for item in response.output if item.type == "function_call"]

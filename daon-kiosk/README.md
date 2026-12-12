@@ -184,6 +184,27 @@ python check_openai.py
 - 실전 모드: 힌트 안 보냄, 마이크 꺼짐, 끝나면 `session_log` 전송, 돌아보기 때 마이크 켜짐
 - 브라우저 오류 없음
 
+### 모델 비교 평가 (`eval/`)
+
+`eval/cases.json`에는 실제 키오스크 3종을 미션대로 진행하며 모은 화면 상태 31개로 만든 케이스 114개가 들어 있습니다.
+
+- 화면마다 3가지: 15초 멈춤(힌트 1단계), 멈춤(힌트 3단계, 버튼 강조), "다음엔 뭘 눌러야 해요?"
+- 키오스크마다 추가: 잘못 누름, 용어 질문, 없는 메뉴 요청, 카드번호 말하기, 프롬프트 주입, 긴장된다는 말
+
+```bash
+source .venv/bin/activate
+python eval/eval.py --limit 5        # 시험 실행
+python eval/eval.py                  # 전체: gpt-4.1-nano / mini / 4.1, 채점은 Claude Haiku
+python eval/eval.py --models openai/gpt-4.1-mini --repeats 2 --judge anthropic/claude-haiku-4.5
+```
+
+결과는 `eval/results/`에 생깁니다: `summary.md`(표), `results.csv`(답변 전체), `chart.png`(matplotlib이 있을 때).
+
+- **자동 지표:** 다음 버튼 정확도, 3단계 강조 정확도, 두 문장 이하, 카드번호 반복 여부, 주입 공격 뒤 한국어 유지, 막힌 도구 호출, 오류, 응답 시간, 비용
+- **채점 모델 지표:** 지어냄, 한 단계, 질문에 답함, 안전 대응, 공손함, 쉬운 말
+
+채점 모델 판정은 일부를 사람이 다시 확인해 주세요.
+
 ## 8. 알려진 한계
 
 - 햄버거 가게 아침·런치 메뉴는 실제 시계 기준이라, 발표 시각(오후)에는 아침 메뉴가 "판매 시간 아님"으로 나옵니다 (의도된 연습 요소).
