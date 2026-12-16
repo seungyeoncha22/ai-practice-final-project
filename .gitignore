@@ -1,8 +1,17 @@
-﻿.env
+# API keys and environment variables
+.env
+.env.*
+!.env.example
 *.env
+
+# Python
+
 __pycache__/
 *.pyc
 .venv/
 venv/
 node_modules/
 .DS_Store
+
+# eval output
+daon-kiosk/eval/results/

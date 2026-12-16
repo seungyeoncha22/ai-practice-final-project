@@ -1,0 +1,828 @@
+{
+  "id": "train",
+  "name": "다온 철도",
+  "idle_hint_sec": 30,
+  "warning_sec": 50,
+  "reset_sec": 60,
+  "timezone": "Asia/Seoul",
+  "practice_notice": "연습용 열차 시간표와 운임입니다. 실제 승차권을 발급하지 않습니다.",
+  "tasks": [
+    {
+      "id": "purchase",
+      "label": "구매",
+      "add": 0,
+      "default": true
+    },
+    {
+      "id": "find_reservation",
+      "label": "예약 찾기",
+      "add": 0
+    },
+    {
+      "id": "refund",
+      "label": "환불",
+      "add": 0
+    }
+  ],
+  "station_search": {
+    "match": "substring",
+    "fields": [
+      "name",
+      "aliases"
+    ]
+  },
+  "stations": [
+    {
+      "id": "seoul",
+      "name": "서울",
+      "aliases": [
+        "서울역"
+      ]
+    },
+    {
+      "id": "yongsan",
+      "name": "용산",
+      "aliases": [
+        "용산역"
+      ]
+    },
+    {
+      "id": "yeongdeungpo",
+      "name": "영등포",
+      "aliases": [
+        "영등포역"
+      ]
+    },
+    {
+      "id": "gwangmyeong",
+      "name": "광명",
+      "aliases": [
+        "광명역"
+      ]
+    },
+    {
+      "id": "suwon",
+      "name": "수원",
+      "aliases": [
+        "수원역"
+      ]
+    },
+    {
+      "id": "cheonan_asan",
+      "name": "천안아산",
+      "aliases": [
+        "천안아산역"
+      ]
+    },
+    {
+      "id": "osong",
+      "name": "오송",
+      "aliases": [
+        "오송역"
+      ]
+    },
+    {
+      "id": "daejeon",
+      "name": "대전",
+      "aliases": [
+        "대전역"
+      ]
+    },
+    {
+      "id": "gimcheon_gumi",
+      "name": "김천구미",
+      "aliases": [
+        "김천구미역"
+      ]
+    },
+    {
+      "id": "dongdaegu",
+      "name": "동대구",
+      "aliases": [
+        "동대구역"
+      ]
+    },
+    {
+      "id": "gyeongju",
+      "name": "경주",
+      "aliases": [
+        "경주역"
+      ]
+    },
+    {
+      "id": "ulsan",
+      "name": "울산",
+      "aliases": [
+        "울산역"
+      ]
+    },
+    {
+      "id": "busan",
+      "name": "부산",
+      "aliases": [
+        "부산역"
+      ]
+    },
+    {
+      "id": "iksan",
+      "name": "익산",
+      "aliases": [
+        "익산역"
+      ]
+    },
+    {
+      "id": "jeonju",
+      "name": "전주",
+      "aliases": [
+        "전주역"
+      ]
+    },
+    {
+      "id": "gwangjusongjeong",
+      "name": "광주송정",
+      "aliases": [
+        "광주송정역"
+      ]
+    },
+    {
+      "id": "mokpo",
+      "name": "목포",
+      "aliases": [
+        "목포역"
+      ]
+    },
+    {
+      "id": "yeosu_expo",
+      "name": "여수엑스포",
+      "aliases": [
+        "여수엑스포역"
+      ]
+    },
+    {
+      "id": "cheongnyangni",
+      "name": "청량리",
+      "aliases": [
+        "청량리역"
+      ]
+    },
+    {
+      "id": "gangneung",
+      "name": "강릉",
+      "aliases": [
+        "강릉역"
+      ]
+    }
+  ],
+  "defaults": {
+    "origin": "seoul",
+    "date": "today",
+    "time": "00:00",
+    "passengers": {
+      "adult": 1,
+      "child": 0,
+      "senior": 0,
+      "disabled": 0
+    },
+    "seat_mode": "auto"
+  },
+  "date_picker": {
+    "days_ahead": 30
+  },
+  "time_periods": {
+    "am": {
+      "label": "오전",
+      "start": "00:00",
+      "end": "12:00"
+    },
+    "pm": {
+      "label": "오후",
+      "start": "12:00",
+      "end": "24:00"
+    }
+  },
+  "passenger_types": [
+    {
+      "id": "adult",
+      "label": "어른",
+      "fare_multiplier": 1.0
+    },
+    {
+      "id": "child",
+      "label": "어린이",
+      "fare_multiplier": 0.5
+    },
+    {
+      "id": "senior",
+      "label": "경로",
+      "fare_multiplier": 0.7
+    },
+    {
+      "id": "disabled",
+      "label": "장애인",
+      "fare_multiplier": 0.5
+    }
+  ],
+  "max_passengers": 8,
+  "fare_round_down_to": 100,
+  "trains": [
+    {
+      "id": "ktx_101",
+      "type": "KTX",
+      "seat_layout": "standard_4",
+      "stops": [
+        {
+          "station": "seoul",
+          "time": "08:00",
+          "fare_from_origin": 0
+        },
+        {
+          "station": "gwangmyeong",
+          "time": "08:18",
+          "fare_from_origin": 8400
+        },
+        {
+          "station": "cheonan_asan",
+          "time": "08:43",
+          "fare_from_origin": 14100
+        },
+        {
+          "station": "osong",
+          "time": "08:57",
+          "fare_from_origin": 18500
+        },
+        {
+          "station": "daejeon",
+          "time": "09:12",
+          "fare_from_origin": 23700
+        },
+        {
+          "station": "gimcheon_gumi",
+          "time": "09:37",
+          "fare_from_origin": 35100
+        },
+        {
+          "station": "dongdaegu",
+          "time": "09:59",
+          "fare_from_origin": 43500
+        },
+        {
+          "station": "gyeongju",
+          "time": "10:15",
+          "fare_from_origin": 49300
+        },
+        {
+          "station": "ulsan",
+          "time": "10:29",
+          "fare_from_origin": 53500
+        },
+        {
+          "station": "busan",
+          "time": "10:55",
+          "fare_from_origin": 59800
+        }
+      ],
+      "reserved_seats": [
+        "1A",
+        "1D",
+        "4B"
+      ]
+    },
+    {
+      "id": "ktx_123",
+      "type": "KTX",
+      "seat_layout": "standard_4",
+      "stops": [
+        {
+          "station": "seoul",
+          "time": "10:10",
+          "fare_from_origin": 0
+        },
+        {
+          "station": "gwangmyeong",
+          "time": "10:28",
+          "fare_from_origin": 8400
+        },
+        {
+          "station": "cheonan_asan",
+          "time": "10:53",
+          "fare_from_origin": 14100
+        },
+        {
+          "station": "osong",
+          "time": "11:07",
+          "fare_from_origin": 18500
+        },
+        {
+          "station": "daejeon",
+          "time": "11:22",
+          "fare_from_origin": 23700
+        },
+        {
+          "station": "gimcheon_gumi",
+          "time": "11:47",
+          "fare_from_origin": 35100
+        },
+        {
+          "station": "dongdaegu",
+          "time": "12:09",
+          "fare_from_origin": 43500
+        },
+        {
+          "station": "gyeongju",
+          "time": "12:25",
+          "fare_from_origin": 49300
+        },
+        {
+          "station": "ulsan",
+          "time": "12:39",
+          "fare_from_origin": 53500
+        },
+        {
+          "station": "busan",
+          "time": "13:05",
+          "fare_from_origin": 59800
+        }
+      ],
+      "reserved_seats": [
+        "1B",
+        "3C"
+      ]
+    },
+    {
+      "id": "ktx_141",
+      "type": "KTX",
+      "seat_layout": "standard_4",
+      "stops": [
+        {
+          "station": "seoul",
+          "time": "13:30",
+          "fare_from_origin": 0
+        },
+        {
+          "station": "gwangmyeong",
+          "time": "13:48",
+          "fare_from_origin": 8400
+        },
+        {
+          "station": "cheonan_asan",
+          "time": "14:13",
+          "fare_from_origin": 14100
+        },
+        {
+          "station": "osong",
+          "time": "14:27",
+          "fare_from_origin": 18500
+        },
+        {
+          "station": "daejeon",
+          "time": "14:42",
+          "fare_from_origin": 23700
+        },
+        {
+          "station": "gimcheon_gumi",
+          "time": "15:07",
+          "fare_from_origin": 35100
+        },
+        {
+          "station": "dongdaegu",
+          "time": "15:29",
+          "fare_from_origin": 43500
+        },
+        {
+          "station": "gyeongju",
+          "time": "15:45",
+          "fare_from_origin": 49300
+        },
+        {
+          "station": "ulsan",
+          "time": "15:59",
+          "fare_from_origin": 53500
+        },
+        {
+          "station": "busan",
+          "time": "16:25",
+          "fare_from_origin": 59800
+        }
+      ],
+      "reserved_seats": [
+        "2A",
+        "2D"
+      ]
+    },
+    {
+      "id": "ktx_163",
+      "type": "KTX",
+      "seat_layout": "standard_4",
+      "stops": [
+        {
+          "station": "seoul",
+          "time": "17:25",
+          "fare_from_origin": 0
+        },
+        {
+          "station": "gwangmyeong",
+          "time": "17:43",
+          "fare_from_origin": 8400
+        },
+        {
+          "station": "cheonan_asan",
+          "time": "18:08",
+          "fare_from_origin": 14100
+        },
+        {
+          "station": "osong",
+          "time": "18:22",
+          "fare_from_origin": 18500
+        },
+        {
+          "station": "daejeon",
+          "time": "18:37",
+          "fare_from_origin": 23700
+        },
+        {
+          "station": "gimcheon_gumi",
+          "time": "19:02",
+          "fare_from_origin": 35100
+        },
+        {
+          "station": "dongdaegu",
+          "time": "19:24",
+          "fare_from_origin": 43500
+        },
+        {
+          "station": "gyeongju",
+          "time": "19:40",
+          "fare_from_origin": 49300
+        },
+        {
+          "station": "ulsan",
+          "time": "19:54",
+          "fare_from_origin": 53500
+        },
+        {
+          "station": "busan",
+          "time": "20:20",
+          "fare_from_origin": 59800
+        }
+      ],
+      "reserved_seats": [
+        "3A",
+        "4D"
+      ]
+    },
+    {
+      "id": "saemaeul_1001",
+      "type": "새마을",
+      "seat_layout": "standard_4",
+      "stops": [
+        {
+          "station": "seoul",
+          "time": "14:20",
+          "fare_from_origin": 0
+        },
+        {
+          "station": "yeongdeungpo",
+          "time": "14:34",
+          "fare_from_origin": 4800
+        },
+        {
+          "station": "suwon",
+          "time": "14:59",
+          "fare_from_origin": 6200
+        },
+        {
+          "station": "daejeon",
+          "time": "16:15",
+          "fare_from_origin": 16200
+        },
+        {
+          "station": "dongdaegu",
+          "time": "17:56",
+          "fare_from_origin": 31300
+        },
+        {
+          "station": "busan",
+          "time": "19:00",
+          "fare_from_origin": 42600
+        }
+      ],
+      "reserved_seats": [
+        "3B",
+        "4D"
+      ]
+    },
+    {
+      "id": "mugunghwa_1205",
+      "type": "무궁화",
+      "seat_layout": "standard_4",
+      "stops": [
+        {
+          "station": "seoul",
+          "time": "15:05",
+          "fare_from_origin": 0
+        },
+        {
+          "station": "yeongdeungpo",
+          "time": "15:21",
+          "fare_from_origin": 2600
+        },
+        {
+          "station": "suwon",
+          "time": "15:52",
+          "fare_from_origin": 4300
+        },
+        {
+          "station": "daejeon",
+          "time": "17:17",
+          "fare_from_origin": 10800
+        },
+        {
+          "station": "dongdaegu",
+          "time": "19:08",
+          "fare_from_origin": 21100
+        },
+        {
+          "station": "busan",
+          "time": "20:18",
+          "fare_from_origin": 28600
+        }
+      ],
+      "reserved_seats": [
+        "2B",
+        "5C"
+      ]
+    },
+    {
+      "id": "ktx_502",
+      "type": "KTX",
+      "seat_layout": "standard_4",
+      "stops": [
+        {
+          "station": "yongsan",
+          "time": "09:00",
+          "fare_from_origin": 0
+        },
+        {
+          "station": "gwangmyeong",
+          "time": "09:15",
+          "fare_from_origin": 8400
+        },
+        {
+          "station": "osong",
+          "time": "09:49",
+          "fare_from_origin": 18000
+        },
+        {
+          "station": "iksan",
+          "time": "10:13",
+          "fare_from_origin": 31800
+        },
+        {
+          "station": "gwangjusongjeong",
+          "time": "10:40",
+          "fare_from_origin": 46700
+        },
+        {
+          "station": "mokpo",
+          "time": "11:16",
+          "fare_from_origin": 52800
+        }
+      ],
+      "reserved_seats": [
+        "5B"
+      ]
+    },
+    {
+      "id": "ktx_712",
+      "type": "KTX",
+      "seat_layout": "standard_4",
+      "stops": [
+        {
+          "station": "yongsan",
+          "time": "11:00",
+          "fare_from_origin": 0
+        },
+        {
+          "station": "gwangmyeong",
+          "time": "11:15",
+          "fare_from_origin": 8400
+        },
+        {
+          "station": "osong",
+          "time": "11:49",
+          "fare_from_origin": 18000
+        },
+        {
+          "station": "iksan",
+          "time": "12:13",
+          "fare_from_origin": 31800
+        },
+        {
+          "station": "jeonju",
+          "time": "12:30",
+          "fare_from_origin": 35000
+        },
+        {
+          "station": "yeosu_expo",
+          "time": "13:51",
+          "fare_from_origin": 47200
+        }
+      ],
+      "reserved_seats": [
+        "1A"
+      ]
+    },
+    {
+      "id": "ktx_805",
+      "type": "KTX",
+      "seat_layout": "standard_4",
+      "stops": [
+        {
+          "station": "seoul",
+          "time": "14:05",
+          "fare_from_origin": 0
+        },
+        {
+          "station": "cheongnyangni",
+          "time": "14:28",
+          "fare_from_origin": 8400
+        },
+        {
+          "station": "gangneung",
+          "time": "16:04",
+          "fare_from_origin": 27600
+        }
+      ],
+      "reserved_seats": [
+        "5C"
+      ]
+    },
+    {
+      "id": "ktx_180",
+      "type": "KTX",
+      "seat_layout": "standard_4",
+      "stops": [
+        {
+          "station": "busan",
+          "time": "15:20",
+          "fare_from_origin": 0
+        },
+        {
+          "station": "ulsan",
+          "time": "15:46",
+          "fare_from_origin": 6300
+        },
+        {
+          "station": "gyeongju",
+          "time": "16:00",
+          "fare_from_origin": 10500
+        },
+        {
+          "station": "dongdaegu",
+          "time": "16:16",
+          "fare_from_origin": 16300
+        },
+        {
+          "station": "gimcheon_gumi",
+          "time": "16:38",
+          "fare_from_origin": 24700
+        },
+        {
+          "station": "daejeon",
+          "time": "17:03",
+          "fare_from_origin": 36100
+        },
+        {
+          "station": "osong",
+          "time": "17:18",
+          "fare_from_origin": 41300
+        },
+        {
+          "station": "cheonan_asan",
+          "time": "17:32",
+          "fare_from_origin": 45700
+        },
+        {
+          "station": "gwangmyeong",
+          "time": "17:57",
+          "fare_from_origin": 51400
+        },
+        {
+          "station": "seoul",
+          "time": "18:15",
+          "fare_from_origin": 59800
+        }
+      ],
+      "reserved_seats": [
+        "6A"
+      ]
+    }
+  ],
+  "seats": {
+    "modes": [
+      {
+        "id": "auto",
+        "label": "자동 배정"
+      },
+      {
+        "id": "manual",
+        "label": "직접 선택"
+      }
+    ],
+    "layouts": {
+      "standard_4": {
+        "rows": 8,
+        "columns": [
+          {
+            "id": "A",
+            "position": "window"
+          },
+          {
+            "id": "B",
+            "position": "aisle"
+          },
+          {
+            "id": "C",
+            "position": "aisle"
+          },
+          {
+            "id": "D",
+            "position": "window"
+          }
+        ],
+        "aisle_after": "B",
+        "row_directions": {
+          "1": "forward",
+          "2": "forward",
+          "3": "forward",
+          "4": "forward",
+          "5": "reverse",
+          "6": "reverse",
+          "7": "reverse",
+          "8": "reverse"
+        }
+      }
+    },
+    "position_labels": {
+      "window": "창가",
+      "aisle": "통로"
+    },
+    "direction_labels": {
+      "forward": "순방향",
+      "reverse": "역방향"
+    }
+  },
+  "missions": [
+    {
+      "level": "쉬움",
+      "goal": "오늘 오후 서울 → 대전, 어른 1명, 자동 배정",
+      "check": {
+        "task": "purchase",
+        "origin": "seoul",
+        "destination": "daejeon",
+        "date": "today",
+        "period": "pm",
+        "passengers": {
+          "adult": 1
+        },
+        "seat_mode": "auto"
+      }
+    },
+    {
+      "level": "보통",
+      "goal": "내일 오전 서울 → 부산 KTX, 경로 1명",
+      "check": {
+        "task": "purchase",
+        "origin": "seoul",
+        "destination": "busan",
+        "date": "tomorrow",
+        "period": "am",
+        "train_type": "KTX",
+        "passengers": {
+          "senior": 1
+        }
+      }
+    },
+    {
+      "level": "어려움",
+      "goal": "내일 오전 서울 → 부산 KTX, 경로 2명, 같은 줄 양쪽 창가",
+      "check": {
+        "task": "purchase",
+        "origin": "seoul",
+        "destination": "busan",
+        "date": "tomorrow",
+        "period": "am",
+        "train_type": "KTX",
+        "passengers": {
+          "senior": 2
+        },
+        "seat_mode": "manual",
+        "seats": {
+          "count": 2,
+          "position": "window",
+          "same_row": true
+        }
+      }
+    }
+  ]
+}

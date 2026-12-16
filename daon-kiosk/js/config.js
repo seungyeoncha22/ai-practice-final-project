@@ -1,15 +1,32 @@
-// 설정. 주소창 뒤에 ?mock=1 / ?debug=1 / ?en=1 을 붙여도 바꿀 수 있다.
 const q = new URLSearchParams(location.search);
 
 export const CONFIG = {
-  // 류연주 님 서버 주소
-  SERVER_URL: q.get('server') || 'http://localhost:8000/chat',
-  // 'auto': 서버가 안 되면 가짜 응답 / 'always': 항상 가짜 응답 / 'never': 서버만
-  MOCK: q.get('mock') === '1' ? 'always' : q.get('mock') === '0' ? 'never' : 'auto',
-  // 발표용 영어 자막 (서버가 text_en 을 줄 때만 보임)
+
+  SERVER_URL: q.get('server') || (
+  window.location.port === '5500'
+    ? 'http://127.0.0.1:8000/chat'
+    : '/chat'
+),
+
+  MOCK:
+    q.get('mock') === '1'
+      ? 'always'
+      : q.get('mock') === '0'
+        ? 'never'
+        : 'auto',
+
   SHOW_ENGLISH: q.get('en') === '1',
-  // 상태 JSON 확인·복사 패널
+
   DEBUG: q.get('debug') === '1',
-  // 서버 응답 대기 시간
-  TIMEOUT_MS: 25000,
+
+  TIMEOUT_MS: 60000,
+
+  // 말이 이만큼 끊기면 다 말한 것으로 보고 대답한다 (밀리초)
+  // 어르신은 말 중간에 길게 쉬는 일이 많아, 말이 잘리지 않도록 3초로 둔다 (2.5초 → 3초)
+  SILENCE_MS: Number(q.get('silence')) || 3000,
+  // 마이크를 켜고 이만큼 아무 말이 없으면 끈다
+  // 무슨 말을 할지 생각할 시간을 넉넉히 준다 (8초 → 12초)
+  NO_SPEECH_MS: 12000,
+  // 한 번에 말할 수 있는 최대 시간
+  MAX_SPEECH_MS: 30000,
 };

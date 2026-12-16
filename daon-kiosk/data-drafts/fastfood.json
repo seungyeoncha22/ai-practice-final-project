@@ -1,0 +1,1026 @@
+{
+  "id": "fastfood",
+  "name": "다온 버거",
+  "idle_hint_sec": 30,
+  "warning_sec": 50,
+  "reset_sec": 60,
+  "page_size": 8,
+  "places": [
+    {
+      "id": "dine_in",
+      "label": "매장"
+    },
+    {
+      "id": "takeout",
+      "label": "포장"
+    }
+  ],
+  "initial_tab": "추천",
+  "tabs": [
+    "추천",
+    "버거",
+    "런치세트",
+    "치킨",
+    "사이드",
+    "음료",
+    "디저트",
+    "아침",
+    "팩",
+    "어린이"
+  ],
+  "items": [
+    {
+      "id": "garlic_pepper_steak",
+      "name": "갈릭 페퍼 스테이크버거",
+      "tab": "추천",
+      "price": 7100,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "hot_chicken_crunch",
+      "name": "핫 치킨 크런치버거",
+      "tab": "추천",
+      "price": 6100,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "truffle_fries",
+      "name": "트러플 감자튀김",
+      "tab": "추천",
+      "price": 3200,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "bulgogi",
+      "name": "불고기버거",
+      "tab": "버거",
+      "price": 4500,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "cheese",
+      "name": "치즈버거",
+      "tab": "버거",
+      "price": 4300,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "double_bulgogi",
+      "name": "더블 불고기버거",
+      "tab": "버거",
+      "price": 5700,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "teriyaki_chicken",
+      "name": "데리야키 치킨버거",
+      "tab": "버거",
+      "price": 4900,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "spicy_chicken",
+      "name": "매운 치킨버거",
+      "tab": "버거",
+      "price": 5200,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "bacon_tomato_deluxe",
+      "name": "베이컨 토마토 디럭스",
+      "tab": "버거",
+      "price": 6200,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "double_cheese",
+      "name": "더블 치즈버거",
+      "tab": "버거",
+      "price": 5500,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "mushroom_swiss",
+      "name": "머쉬룸 스위스버거",
+      "tab": "버거",
+      "price": 6100,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": true,
+      "hours": null
+    },
+    {
+      "id": "shrimp",
+      "name": "새우버거",
+      "tab": "버거",
+      "price": 4900,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "crispy_chicken",
+      "name": "크리스피 치킨버거",
+      "tab": "버거",
+      "price": 5300,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "classic_beef",
+      "name": "클래식 소고기버거",
+      "tab": "버거",
+      "price": 5500,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "big_steak",
+      "name": "빅 스테이크버거",
+      "tab": "버거",
+      "price": 6900,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "fish",
+      "name": "피쉬버거",
+      "tab": "버거",
+      "price": 4800,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "egg_bulgogi",
+      "name": "에그 불고기버거",
+      "tab": "버거",
+      "price": 5100,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "hanwoo_bulgogi",
+      "name": "한우 불고기버거",
+      "tab": "버거",
+      "price": 7200,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "mini_burger",
+      "name": "어린이 미니버거",
+      "tab": "버거",
+      "price": 3500,
+      "flow": [
+        "set_choice",
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "lunch_bulgogi",
+      "name": "불고기 런치세트",
+      "tab": "런치세트",
+      "price": 6200,
+      "flow": [
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": {
+        "start": "11:00",
+        "end": "14:00"
+      },
+      "preset_options": {
+        "set_choice": "set"
+      }
+    },
+    {
+      "id": "lunch_cheese",
+      "name": "치즈 런치세트",
+      "tab": "런치세트",
+      "price": 6000,
+      "flow": [
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": {
+        "start": "11:00",
+        "end": "14:00"
+      },
+      "preset_options": {
+        "set_choice": "set"
+      }
+    },
+    {
+      "id": "lunch_shrimp",
+      "name": "새우 런치세트",
+      "tab": "런치세트",
+      "price": 6600,
+      "flow": [
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": {
+        "start": "11:00",
+        "end": "14:00"
+      },
+      "preset_options": {
+        "set_choice": "set"
+      }
+    },
+    {
+      "id": "lunch_crispy",
+      "name": "크리스피 치킨 런치세트",
+      "tab": "런치세트",
+      "price": 6900,
+      "flow": [
+        "side_change",
+        "drink_change",
+        "burger_options"
+      ],
+      "soldout": false,
+      "hours": {
+        "start": "11:00",
+        "end": "14:00"
+      },
+      "preset_options": {
+        "set_choice": "set"
+      }
+    },
+    {
+      "id": "fried_chicken_2",
+      "name": "후라이드 치킨 2조각",
+      "tab": "치킨",
+      "price": 4200,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "fried_chicken_4",
+      "name": "후라이드 치킨 4조각",
+      "tab": "치킨",
+      "price": 7800,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "seasoned_chicken_2",
+      "name": "양념 치킨 2조각",
+      "tab": "치킨",
+      "price": 4600,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "boneless_chicken",
+      "name": "순살 치킨",
+      "tab": "치킨",
+      "price": 5100,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "nuggets_4",
+      "name": "너겟 4조각",
+      "tab": "치킨",
+      "price": 2600,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "nuggets_8",
+      "name": "너겟 8조각",
+      "tab": "치킨",
+      "price": 4700,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "tenders",
+      "name": "치킨 텐더",
+      "tab": "치킨",
+      "price": 4100,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "hot_wings",
+      "name": "핫윙",
+      "tab": "치킨",
+      "price": 4500,
+      "flow": [],
+      "soldout": true,
+      "hours": null
+    },
+    {
+      "id": "fries_s",
+      "name": "감자튀김 S",
+      "tab": "사이드",
+      "price": 1800,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "fries_m",
+      "name": "감자튀김 M",
+      "tab": "사이드",
+      "price": 2300,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "fries_l",
+      "name": "감자튀김 L",
+      "tab": "사이드",
+      "price": 2800,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "seasoned_fries",
+      "name": "양념 감자",
+      "tab": "사이드",
+      "price": 2900,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "cheese_sticks",
+      "name": "치즈스틱",
+      "tab": "사이드",
+      "price": 2500,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "squid_rings",
+      "name": "오징어링",
+      "tab": "사이드",
+      "price": 2900,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "coleslaw",
+      "name": "코울슬로",
+      "tab": "사이드",
+      "price": 2200,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "corn_salad",
+      "name": "콘샐러드",
+      "tab": "사이드",
+      "price": 2400,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "hash_brown",
+      "name": "해시브라운",
+      "tab": "사이드",
+      "price": 1900,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "onion_rings",
+      "name": "어니언링",
+      "tab": "사이드",
+      "price": 2600,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "cola",
+      "name": "콜라",
+      "tab": "음료",
+      "price": 1800,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "zero_cola",
+      "name": "제로콜라",
+      "tab": "음료",
+      "price": 1800,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "cider",
+      "name": "사이다",
+      "tab": "음료",
+      "price": 1800,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "zero_cider",
+      "name": "제로사이다",
+      "tab": "음료",
+      "price": 1800,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "fanta",
+      "name": "환타",
+      "tab": "음료",
+      "price": 1800,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "americano",
+      "name": "아메리카노",
+      "tab": "음료",
+      "price": 2200,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "ice_americano",
+      "name": "아이스 아메리카노",
+      "tab": "음료",
+      "price": 2300,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "cafe_latte",
+      "name": "카페라떼",
+      "tab": "음료",
+      "price": 2900,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "orange_juice",
+      "name": "오렌지주스",
+      "tab": "음료",
+      "price": 2700,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "milk",
+      "name": "우유",
+      "tab": "음료",
+      "price": 1800,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "water",
+      "name": "생수",
+      "tab": "음료",
+      "price": 1200,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "soft_cone",
+      "name": "소프트콘",
+      "tab": "디저트",
+      "price": 1500,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "choco_sundae",
+      "name": "초코 선데",
+      "tab": "디저트",
+      "price": 2600,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "strawberry_sundae",
+      "name": "딸기 선데",
+      "tab": "디저트",
+      "price": 2600,
+      "flow": [],
+      "soldout": true,
+      "hours": null
+    },
+    {
+      "id": "cookie_shake",
+      "name": "쿠키 쉐이크",
+      "tab": "디저트",
+      "price": 3900,
+      "flow": [],
+      "soldout": false,
+      "hours": null,
+      "also_tabs": [
+        "추천"
+      ]
+    },
+    {
+      "id": "strawberry_shake",
+      "name": "딸기 쉐이크",
+      "tab": "디저트",
+      "price": 3900,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "apple_pie",
+      "name": "애플파이",
+      "tab": "디저트",
+      "price": 2400,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "churros",
+      "name": "츄러스",
+      "tab": "디저트",
+      "price": 2300,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "egg_muffin",
+      "name": "에그 머핀",
+      "tab": "아침",
+      "price": 3700,
+      "flow": [],
+      "soldout": false,
+      "hours": {
+        "start": "04:00",
+        "end": "10:30"
+      }
+    },
+    {
+      "id": "bacon_egg_muffin",
+      "name": "베이컨 에그 머핀",
+      "tab": "아침",
+      "price": 4200,
+      "flow": [],
+      "soldout": false,
+      "hours": {
+        "start": "04:00",
+        "end": "10:30"
+      }
+    },
+    {
+      "id": "sausage_egg_muffin",
+      "name": "소시지 에그 머핀",
+      "tab": "아침",
+      "price": 4200,
+      "flow": [],
+      "soldout": false,
+      "hours": {
+        "start": "04:00",
+        "end": "10:30"
+      }
+    },
+    {
+      "id": "hotcakes",
+      "name": "핫케이크",
+      "tab": "아침",
+      "price": 3900,
+      "flow": [],
+      "soldout": false,
+      "hours": {
+        "start": "04:00",
+        "end": "10:30"
+      }
+    },
+    {
+      "id": "double_burger_pack",
+      "name": "버거 두 개 팩",
+      "tab": "팩",
+      "price": 12900,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "chicken_pack",
+      "name": "치킨 팩",
+      "tab": "팩",
+      "price": 14900,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "family_pack",
+      "name": "패밀리 팩",
+      "tab": "팩",
+      "price": 23900,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "kids_set",
+      "name": "어린이 세트",
+      "tab": "어린이",
+      "price": 5600,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    },
+    {
+      "id": "kids_nugget_set",
+      "name": "어린이 너겟 세트",
+      "tab": "어린이",
+      "price": 5500,
+      "flow": [],
+      "soldout": false,
+      "hours": null
+    }
+  ],
+  "timezone": "Asia/Seoul",
+  "option_labels": {
+    "set_choice": "단품 또는 세트",
+    "side_change": "사이드 선택",
+    "drink_change": "음료 선택",
+    "burger_options": "버거 재료"
+  },
+  "options": {
+    "set_choice": [
+      {
+        "id": "single",
+        "label": "단품",
+        "add": 0,
+        "default": true
+      },
+      {
+        "id": "set",
+        "label": "세트",
+        "add": 2500
+      },
+      {
+        "id": "large_set",
+        "label": "라지 세트",
+        "add": 3100
+      }
+    ],
+    "side_change": [
+      {
+        "id": "fries",
+        "label": "감자튀김",
+        "add": 0,
+        "default": true
+      },
+      {
+        "id": "cheese_sticks",
+        "label": "치즈스틱",
+        "add": 400
+      },
+      {
+        "id": "onion_rings",
+        "label": "어니언링",
+        "add": 500
+      },
+      {
+        "id": "coleslaw",
+        "label": "코울슬로",
+        "add": 300
+      },
+      {
+        "id": "fries_large",
+        "label": "감자튀김 라지",
+        "add": 300
+      }
+    ],
+    "drink_change": [
+      {
+        "id": "cola",
+        "label": "콜라",
+        "add": 0,
+        "default": true
+      },
+      {
+        "id": "zero_cola",
+        "label": "제로콜라",
+        "add": 0
+      },
+      {
+        "id": "cider",
+        "label": "사이다",
+        "add": 0
+      },
+      {
+        "id": "zero_cider",
+        "label": "제로사이다",
+        "add": 0
+      },
+      {
+        "id": "fanta",
+        "label": "환타",
+        "add": 0
+      },
+      {
+        "id": "ice_americano",
+        "label": "아이스 아메리카노",
+        "add": 500
+      },
+      {
+        "id": "orange_juice",
+        "label": "오렌지주스",
+        "add": 700
+      }
+    ],
+    "burger_options": [
+      {
+        "id": "regular",
+        "label": "기본 재료",
+        "add": 0,
+        "default": true
+      },
+      {
+        "id": "add_patty",
+        "label": "패티 추가",
+        "add": 1200
+      },
+      {
+        "id": "add_cheese",
+        "label": "치즈 추가",
+        "add": 500
+      },
+      {
+        "id": "add_bacon",
+        "label": "베이컨 추가",
+        "add": 700
+      },
+      {
+        "id": "no_pickle",
+        "label": "피클 빼기",
+        "add": 0
+      },
+      {
+        "id": "no_onion",
+        "label": "양파 빼기",
+        "add": 0
+      }
+    ]
+  },
+  "skip_options_when": {
+    "set_choice": {
+      "single": [
+        "side_change",
+        "drink_change"
+      ]
+    }
+  },
+  "popups": [
+    {
+      "id": "large_fries_offer",
+      "after": "drink_change",
+      "when": {
+        "set_choice": [
+          "set"
+        ],
+        "side_change": [
+          "fries"
+        ]
+      },
+      "text": "지금 300원 추가하면 감자 라지!",
+      "buttons": [
+        "변경하기",
+        "괜찮아요"
+      ],
+      "effects": {
+        "변경하기": {
+          "set_option": {
+            "side_change": "fries_large"
+          }
+        },
+        "괜찮아요": {}
+      }
+    },
+    {
+      "id": "dessert_offer",
+      "after": "drink_change",
+      "when": {
+        "set_choice": [
+          "set",
+          "large_set"
+        ]
+      },
+      "text": "디저트는 어떠세요? 애플파이는 2,400원이에요.",
+      "buttons": [
+        "애플파이 추가",
+        "괜찮아요"
+      ],
+      "effects": {
+        "애플파이 추가": {
+          "add_item": "apple_pie"
+        },
+        "괜찮아요": {}
+      }
+    }
+  ],
+  "missions": [
+    {
+      "level": "쉬움",
+      "goal": "불고기버거 단품, 포장",
+      "check": {
+        "place": "takeout",
+        "cart": [
+          {
+            "item": "bulgogi",
+            "qty": 1,
+            "set_choice": "single"
+          }
+        ]
+      }
+    },
+    {
+      "level": "보통",
+      "goal": "새우버거 세트, 음료 제로콜라, 매장",
+      "check": {
+        "place": "dine_in",
+        "cart": [
+          {
+            "item": "shrimp",
+            "qty": 1,
+            "set_choice": "set",
+            "drink_change": "zero_cola"
+          }
+        ]
+      }
+    },
+    {
+      "level": "어려움",
+      "goal": "크리스피 치킨버거 라지 세트(사이다) + 어린이 세트 + 너겟 4조각, 포장",
+      "check": {
+        "place": "takeout",
+        "cart": [
+          {
+            "item": "crispy_chicken",
+            "qty": 1,
+            "set_choice": "large_set",
+            "drink_change": "cider"
+          },
+          {
+            "item": "kids_set",
+            "qty": 1
+          },
+          {
+            "item": "nuggets_4",
+            "qty": 1
+          }
+        ]
+      }
+    }
+  ]
+}
